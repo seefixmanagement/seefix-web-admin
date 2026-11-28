@@ -102,6 +102,7 @@ export interface ReportDetail {
   report: Row & { screening: Screening; canCancel: boolean };
   images: ReportImage[];
   maintenanceRequest: Row | null;
+  maintenanceRequestDraftJob: { Id: string; Status: 'PENDING' | 'PROCESSING' | 'COMPLETED' | 'FAILED' | 'SUPERSEDED'; CreatedAt: string; FinishedAt: string | null } | null;
   maintenanceReview: Row | null;
   procurementHandoff: Row | null;
   workOrder: Row | null;

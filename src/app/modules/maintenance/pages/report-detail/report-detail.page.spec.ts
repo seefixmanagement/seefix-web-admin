@@ -87,6 +87,23 @@ describe('ReportDetailPage review decision', () => {
     page.form.patchValue({ duplicateReportId: 'r0' });
     expect(await submitAndCapture(page)).toEqual({ decision: 'DUPLICATE', notes: undefined, decisionReason: 'Same leak', duplicateReportId: 'r0' });
   });
+
+  it('accepts a queued draft job and reloads instead of waiting for AI generation', async () => {
+    const page = await setup();
+    const done = page.regenerate();
+    await new Promise((r) => setTimeout(r));
+    http.expectOne('/api/maintenance/reports/r1/maintenance-request/regenerate').flush(
+      { job: { id: 'j1', status: 'PENDING' } },
+      { status: 202, statusText: 'Accepted' },
+    );
+    await new Promise((r) => setTimeout(r));
+    http.expectOne('/api/reports/r1').flush({
+      ...DETAIL,
+      maintenanceRequestDraftJob: { Id: 'j1', Status: 'PENDING', CreatedAt: new Date().toISOString(), FinishedAt: null },
+    });
+    await done;
+    expect(toasts.at(-1)).toContain('queued');
+  });
 });
 
 describe('ReportDetailPage map location', () => {

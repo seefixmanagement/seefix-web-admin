@@ -65,6 +65,13 @@
             <button mat-stroked-button (click)="regenerate()" [disabled]="busy()"><mat-icon>auto_awesome</mat-icon>Regenerate AI draft</button>
           }
         </header>
+        @if (draftJobActive()) {
+          <p role="status">AI draft {{ draftJob()?.Status === 'PENDING' ? 'queued' : 'generating' }}. This page updates automatically.</p>
+        } @else if (draftJob()?.Status === 'FAILED') {
+          <p role="alert">AI draft generation failed. The Agent log has the cause; use Regenerate AI draft to retry.</p>
+        } @else if (draftJob()?.Status === 'SUPERSEDED' && !mr()) {
+          <p role="status">Draft generation stopped because this report changed. Refresh to see its current state.</p>
+        }
         @if (mr(); as mr) {
           <div class="kv">
             <div><label>Status</label><p><app-status-chip [value]="mr['Status']" /></p></div>

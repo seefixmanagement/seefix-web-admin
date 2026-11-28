@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, computed, effect, inject, input, signal } from '@angular/core';
+import { Component, DestroyRef, computed, effect, inject, input, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
@@ -49,6 +49,9 @@ const DRAFT_FIELDS = [
 export class ReportDetailPage {
   private readonly maintenance = inject(MaintenanceService);
   private readonly ui = inject(UiService);
+  private readonly destroyRef = inject(DestroyRef);
+  private draftPollTimer: ReturnType<typeof setTimeout> | null = null;
+  private destroyed = false;
   readonly session = inject(SessionService);
   readonly id = input.required<string>();
 
@@ -62,6 +65,8 @@ export class ReportDetailPage {
 
   readonly r = computed(() => this.data.value()?.report ?? null);
   readonly mr = computed(() => this.data.value()?.maintenanceRequest ?? null);
+  readonly draftJob = computed(() => this.data.value()?.maintenanceRequestDraftJob ?? null);
+  readonly draftJobActive = computed(() => ['PENDING', 'PROCESSING'].includes(this.draftJob()?.Status ?? ''));
   readonly isStaff = computed(() => this.session.has(...MAINTENANCE));
   /** Campus map roles (the map API refuses Procurement and Reporters). */
   readonly showsMap = computed(() => this.session.has(...WORK_ROLES));
@@ -72,9 +77,11 @@ export class ReportDetailPage {
   readonly canReview = computed(
     () => this.isStaff() && this.r()?.['Status'] === 'PENDING_REVIEW' && this.r()?.['AgentStatus'] === 'COMPLETED',
   );
-  readonly canRoute = computed(() => this.facility() && this.mr()?.['Status'] === 'DRAFT');
+  readonly canRoute = computed(() => this.facility() && !this.draftJobActive() && this.mr()?.['Status'] === 'DRAFT');
   readonly canRegenerate = computed(
-    () => this.isStaff() && this.facility() && this.r()?.['AgentStatus'] === 'COMPLETED' && (!this.mr() || this.mr()?.['Status'] === 'DRAFT'),
+    () => this.isStaff() && this.facility() && this.r()?.['Status'] === 'PENDING_REVIEW'
+      && this.r()?.['AgentStatus'] === 'COMPLETED' && !this.draftJobActive()
+      && (!this.mr() || this.mr()?.['Status'] === 'DRAFT'),
   );
 
   readonly form = inject(FormBuilder).group({
@@ -93,6 +100,18 @@ export class ReportDetailPage {
   readonly decision = signal<Decision | ''>('');
 
   constructor() {
+    effect(() => {
+      const active = this.draftJobActive();
+      if (active) this.scheduleDraftPoll();
+      else if (this.draftPollTimer) {
+        clearTimeout(this.draftPollTimer);
+        this.draftPollTimer = null;
+      }
+    });
+    this.destroyRef.onDestroy(() => {
+      this.destroyed = true;
+      if (this.draftPollTimer) clearTimeout(this.draftPollTimer);
+    });
     this.form.controls.decision.valueChanges.subscribe((d) => this.decision.set(d ?? ''));
     // Prefill from the Agent draft each time the report (re)loads.
     effect(() => {
@@ -111,6 +130,16 @@ export class ReportDetailPage {
     );
   }
 
+  private scheduleDraftPoll(): void {
+    if (this.destroyed || this.draftPollTimer || !this.draftJobActive()) return;
+    this.draftPollTimer = setTimeout(async () => {
+      this.draftPollTimer = null;
+      await this.data.reload();
+      // load() retains the last value on a transient network error.
+      this.scheduleDraftPoll();
+    }, 3000);
+  }
+
   overridden(): boolean {
     const r = this.r();
     const v = this.form.value;
@@ -124,7 +153,7 @@ export class ReportDetailPage {
       confirm: 'Regenerate',
     });
     if (!ok) return;
-    await this.run(() => this.maintenance.regenerateDraft(this.id()), 'AI draft regenerated.');
+    await this.run(() => this.maintenance.regenerateDraft(this.id()), 'AI draft job queued. The page will update when it finishes.');
   }
 
   async submitReview(): Promise<void> {
