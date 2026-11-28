@@ -1,6 +1,32 @@
 <app-page-state [loading]="data.loading() && !r()" [error]="r() ? null : data.error()" (retry)="data.reload()" />
 
 @if (r(); as r) {
+  @if (reportLocked()) {
+    <section class="report-processing" role="status" aria-live="polite">
+      @if (reassessmentCheck() !== 'error') {
+        <mat-progress-bar mode="indeterminate" aria-label="AI work in progress" />
+      }
+      <h2>Report review is temporarily paused</h2>
+      @if (reassessmentCheck() === 'checking') {
+        <p>Checking whether an AI job is already running…</p>
+      }
+      @if (draftJobActive()) {
+        <p>Maintenance Request draft: {{ draftJob()?.Status === 'PENDING' ? 'queued' : 'generating' }}.</p>
+      }
+      @if (reassessmentActive()) {
+        <p>New AI assessment: {{ reassessmentJob()?.status === 'PROCESSING' ? 'processing' : 'queued' }}.</p>
+      }
+      @if (reassessmentCheck() === 'error') {
+        <p role="alert">Could not confirm the report is ready. {{ reassessmentError() }}</p>
+        <button mat-stroked-button type="button" (click)="refreshReassessmentStatus()">Retry status check</button>
+      }
+      @if (busy() && !draftJobActive() && !reassessmentActive()) {
+        <p>Saving the report change…</p>
+      }
+      <p class="muted">Review controls become available when the AI job finishes. You can leave this page and return later.</p>
+    </section>
+  }
+  <div class="report-content" [attr.inert]="reportLocked() ? '' : null" [class.report-content--locked]="reportLocked()">
   <div class="ticket-head">
     <h1>{{ r['ReportNo'] }}</h1>
     <app-status-chip [value]="r['Status']" />
@@ -174,7 +200,7 @@
               <mat-label>Internal notes (optional)</mat-label>
               <textarea matInput rows="2" formControlName="notes"></textarea>
             </mat-form-field>
-            <button mat-flat-button type="submit" [disabled]="busy() || !decision()">Submit decision</button>
+            <button mat-flat-button type="submit" [disabled]="reportLocked() || !decision()">Submit decision</button>
           </form>
         </section>
       }
@@ -225,11 +251,12 @@
           <dt>Work order</dt><dd><a [routerLink]="['/work-orders', wo['Id']]">{{ wo['WorkOrderNo'] }}</a> · {{ wo['Status'] | humanize }}</dd>
         }
       </dl>
-      @if (canReview()) {
+      @if (canReview() && !reportLocked()) {
         <div class="props-actions">
           <a mat-flat-button href="#review" (click)="$event.preventDefault(); scroll()">Make review decision</a>
         </div>
       }
     </aside>
+  </div>
   </div>
 }

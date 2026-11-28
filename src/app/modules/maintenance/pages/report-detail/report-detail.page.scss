@@ -1,3 +1,24 @@
 .decisions { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin-bottom: 16px; }
 .decisions mat-radio-button { border: 1px solid var(--sf-border); border-radius: 10px; padding: 4px 8px; }
 .risk { display: flex; gap: 6px; flex-wrap: wrap; }
+
+.report-processing {
+  position: sticky;
+  top: 76px;
+  z-index: 4;
+  max-width: 680px;
+  margin: 0 auto 16px;
+  padding: 18px 20px;
+  border: 1px solid var(--sf-border);
+  border-radius: 16px;
+  background: var(--sf-surface);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 18%);
+
+  h2 { margin: 12px 0 8px; font-size: 18px; }
+  p { margin: 6px 0; }
+}
+
+.report-content--locked {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

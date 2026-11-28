@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, DestroyRef, computed, effect, inject, input, signal } from '@angular/core';
+import { Component, DestroyRef, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
@@ -7,15 +7,20 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatRadioModule } from '@angular/material/radio';
+import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
 import { Observable, firstValueFrom } from 'rxjs';
 import { SessionService } from '@app/core/auth/session.service';
+import { ReportJobEvents } from '@app/core/data/report-job-events.service';
+import { toAppError } from '@app/core/http/app-error';
 import { MAINTENANCE, WORK_ROLES } from '@app/core/models/user.model';
 import { load } from '@app/core/utils/load';
 import { SHARED_IMPORTS } from '@app/shared/shared.imports';
 import { ReportLocationComponent } from '@app/modules/campus/components/report-location/report-location.component';
 import { humanize } from '@app/shared/pipes/humanize.pipe';
 import { UiService } from '@app/shared/services/ui.service';
+import { AssistantApi } from '@app/layout/assistant/assistant.api';
+import { ReassessmentJob } from '@app/layout/assistant/assistant.model';
 import { CategoryRef, Decision, URGENCIES } from '../../maintenance.models';
 import { MaintenanceService } from '../../maintenance.service';
 
@@ -41,7 +46,7 @@ const DRAFT_FIELDS = [
   selector: 'app-report-detail-page',
   imports: [
     DatePipe, RouterLink, ReactiveFormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule,
-    MatRadioModule, MatSelectModule, ReportLocationComponent, ...SHARED_IMPORTS,
+    MatRadioModule, MatSelectModule, MatProgressBarModule, ReportLocationComponent, ...SHARED_IMPORTS,
   ],
   templateUrl: './report-detail.page.html',
   styleUrl: './report-detail.page.scss',
@@ -49,8 +54,13 @@ const DRAFT_FIELDS = [
 export class ReportDetailPage {
   private readonly maintenance = inject(MaintenanceService);
   private readonly ui = inject(UiService);
+  private readonly assistant = inject(AssistantApi);
+  private readonly reportJobs = inject(ReportJobEvents);
   private readonly destroyRef = inject(DestroyRef);
   private draftPollTimer: ReturnType<typeof setTimeout> | null = null;
+  private reassessmentPollTimer: ReturnType<typeof setTimeout> | null = null;
+  private reassessmentRun = 0;
+  private needsReportRefresh = false;
   private destroyed = false;
   readonly session = inject(SessionService);
   readonly id = input.required<string>();
@@ -67,20 +77,29 @@ export class ReportDetailPage {
   readonly mr = computed(() => this.data.value()?.maintenanceRequest ?? null);
   readonly draftJob = computed(() => this.data.value()?.maintenanceRequestDraftJob ?? null);
   readonly draftJobActive = computed(() => ['PENDING', 'PROCESSING'].includes(this.draftJob()?.Status ?? ''));
+  readonly reassessmentJob = signal<ReassessmentJob | null>(null);
+  readonly reassessmentCheck = signal<'checking' | 'ready' | 'error'>('checking');
+  readonly reassessmentError = signal<string | null>(null);
+  private readonly reassessmentOptimistic = signal(false);
+  readonly reassessmentActive = computed(() => this.reassessmentOptimistic()
+    || ['PENDING', 'PROCESSING'].includes(this.reassessmentJob()?.status ?? ''));
   readonly isStaff = computed(() => this.session.has(...MAINTENANCE));
   /** Campus map roles (the map API refuses Procurement and Reporters). */
   readonly showsMap = computed(() => this.session.has(...WORK_ROLES));
   readonly risks = computed(() => RISKS.filter(([k]) => this.r()?.[k]).map(([, label]) => label));
   readonly photos = computed(() => this.data.value()?.images.map((i) => i.secureUrl) ?? []);
   readonly facility = computed(() => this.r()?.['ScopeDecision'] === 'Facility Issue');
+  readonly reportLocked = computed(() => this.isStaff() && (
+    this.busy() || this.draftJobActive() || this.reassessmentActive() || this.reassessmentCheck() !== 'ready'
+  ));
   /** Server checks everything again; this only decides whether to show the form. */
   readonly canReview = computed(
     () => this.isStaff() && this.r()?.['Status'] === 'PENDING_REVIEW' && this.r()?.['AgentStatus'] === 'COMPLETED',
   );
-  readonly canRoute = computed(() => this.facility() && !this.draftJobActive() && this.mr()?.['Status'] === 'DRAFT');
+  readonly canRoute = computed(() => this.facility() && !this.reportLocked() && this.mr()?.['Status'] === 'DRAFT');
   readonly canRegenerate = computed(
     () => this.isStaff() && this.facility() && this.r()?.['Status'] === 'PENDING_REVIEW'
-      && this.r()?.['AgentStatus'] === 'COMPLETED' && !this.draftJobActive()
+      && this.r()?.['AgentStatus'] === 'COMPLETED' && !this.reportLocked()
       && (!this.mr() || this.mr()?.['Status'] === 'DRAFT'),
   );
 
@@ -101,6 +120,20 @@ export class ReportDetailPage {
 
   constructor() {
     effect(() => {
+      const reportId = this.id();
+      const staff = this.isStaff();
+      untracked(() => this.startReassessmentStatus(reportId, staff));
+    });
+    effect(() => {
+      const event = this.reportJobs.changed();
+      if (event?.reportId === this.id() && this.isStaff()) {
+        untracked(() => {
+          this.reassessmentOptimistic.set(event.active);
+          void this.refreshReassessmentStatus(event.reportId);
+        });
+      }
+    });
+    effect(() => {
       const active = this.draftJobActive();
       if (active) this.scheduleDraftPoll();
       else if (this.draftPollTimer) {
@@ -111,6 +144,8 @@ export class ReportDetailPage {
     this.destroyRef.onDestroy(() => {
       this.destroyed = true;
       if (this.draftPollTimer) clearTimeout(this.draftPollTimer);
+      if (this.reassessmentPollTimer) clearTimeout(this.reassessmentPollTimer);
+      this.reassessmentRun++;
     });
     this.form.controls.decision.valueChanges.subscribe((d) => this.decision.set(d ?? ''));
     // Prefill from the Agent draft each time the report (re)loads.
@@ -130,6 +165,50 @@ export class ReportDetailPage {
     );
   }
 
+  private startReassessmentStatus(reportId: string, staff: boolean): void {
+    this.reassessmentRun++;
+    if (this.reassessmentPollTimer) clearTimeout(this.reassessmentPollTimer);
+    this.reassessmentPollTimer = null;
+    this.reassessmentJob.set(null);
+    this.reassessmentOptimistic.set(false);
+    this.needsReportRefresh = false;
+    this.reassessmentError.set(null);
+    this.reassessmentCheck.set(staff ? 'checking' : 'ready');
+    if (staff) void this.refreshReassessmentStatus(reportId);
+  }
+
+  async refreshReassessmentStatus(reportId = this.id()): Promise<void> {
+    if (this.destroyed || !this.isStaff()) return;
+    const run = ++this.reassessmentRun;
+    if (this.reassessmentPollTimer) clearTimeout(this.reassessmentPollTimer);
+    this.reassessmentPollTimer = null;
+    try {
+      const history = await this.assistant.reassessments(reportId);
+      if (run !== this.reassessmentRun || reportId !== this.id()) return;
+      const wasActive = this.reassessmentActive();
+      this.reassessmentJob.set(history.jobs.find((job) => ['PENDING', 'PROCESSING'].includes(job.status)) ?? null);
+      this.reassessmentOptimistic.set(false);
+      this.reassessmentError.set(null);
+      if (wasActive && !this.reassessmentActive()) this.needsReportRefresh = true;
+      if (this.needsReportRefresh) {
+        this.reassessmentCheck.set('checking');
+        await this.data.reload();
+        if (run !== this.reassessmentRun || reportId !== this.id()) return;
+        if (this.data.error()) throw new Error(`Could not refresh report: ${this.data.error()}`);
+        this.needsReportRefresh = false;
+      }
+      this.reassessmentCheck.set('ready');
+    } catch (error) {
+      if (run !== this.reassessmentRun || reportId !== this.id()) return;
+      this.reassessmentError.set(toAppError(error).message);
+      this.reassessmentCheck.set('error');
+    } finally {
+      if (run === this.reassessmentRun && !this.destroyed && reportId === this.id()) {
+        this.reassessmentPollTimer = setTimeout(() => void this.refreshReassessmentStatus(reportId), 5000);
+      }
+    }
+  }
+
   private scheduleDraftPoll(): void {
     if (this.destroyed || this.draftPollTimer || !this.draftJobActive()) return;
     this.draftPollTimer = setTimeout(async () => {
@@ -147,16 +226,19 @@ export class ReportDetailPage {
   }
 
   async regenerate(): Promise<void> {
+    if (this.reportLocked()) return;
     const ok = await this.ui.confirm({
       title: 'Regenerate AI draft?',
       message: 'The Agent will rebuild the Maintenance Request DRAFT from the assessment. This is advisory; nothing is approved.',
       confirm: 'Regenerate',
     });
     if (!ok) return;
+    if (this.reportLocked()) return;
     await this.run(() => this.maintenance.regenerateDraft(this.id()), 'AI draft job queued. The page will update when it finishes.');
   }
 
   async submitReview(): Promise<void> {
+    if (this.reportLocked()) return this.ui.toast('Report controls are paused while AI work is running or status is being checked.');
     const v = this.form.getRawValue();
     const decision = v.decision as Decision;
     const err = this.validate(decision);
@@ -180,6 +262,7 @@ export class ReportDetailPage {
       danger: decision === 'NO_ACTION' || decision === 'DUPLICATE',
     });
     if (!ok) return;
+    if (this.reportLocked()) return this.ui.toast('Report controls are paused while AI work is running or status is being checked.');
     await this.run(
       () => this.maintenance.submitReview(this.id(), body),
       'Review decision recorded.',
@@ -206,9 +289,9 @@ export class ReportDetailPage {
     } catch (e) {
       this.ui.error(e);
     } finally {
-      this.busy.set(false);
       // Always re-read: a 409 means someone else changed the report.
       await this.data.reload();
+      this.busy.set(false);
     }
   }
 

@@ -252,7 +252,7 @@ describe('Assistant UI', () => {
       );
       const el: HTMLElement = fixture.nativeElement;
       expect(el.textContent).toContain('Processing');
-      expect(el.textContent).toContain('current one stays reviewable');
+      expect(el.textContent).toContain('Report review controls remain paused');
       expect(el.textContent).toContain('Human decisions always win');
       expect(el.textContent).toContain('Attempt 1');
       expect(buttons(el)).toContain('Cancel…');

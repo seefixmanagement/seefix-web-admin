@@ -38,11 +38,11 @@ export function explain(e: unknown): string {
 export const JOB_STATUS: Record<JobStatus, { label: string; detail: string }> = {
   PENDING: {
     label: 'Queued',
-    detail: 'Waiting for the AI. The current assessment stays reviewable meanwhile.',
+    detail: 'Waiting for the AI. Report review controls are paused while this job runs.',
   },
   PROCESSING: {
     label: 'Processing',
-    detail: 'The AI is preparing a new assessment. The current one stays reviewable meanwhile.',
+    detail: 'The AI is preparing a new assessment. Report review controls remain paused.',
   },
   COMPLETED: {
     label: 'Completed',

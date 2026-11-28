@@ -1,8 +1,9 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { SessionService } from '@app/core/auth/session.service';
+import { ReportJobEvents } from '@app/core/data/report-job-events.service';
 import { UiService } from '@app/shared/services/ui.service';
 import { ReportDetailPage } from './report-detail.page';
 
@@ -24,8 +25,9 @@ const DETAIL = {
 describe('ReportDetailPage review decision', () => {
   let http: HttpTestingController;
   let toasts: string[];
+  let fixture: ComponentFixture<ReportDetailPage>;
 
-  async function setup() {
+  async function setup(detail: typeof DETAIL & { maintenanceRequestDraftJob?: object } = DETAIL, jobs: object[] = []) {
     toasts = [];
     TestBed.configureTestingModule({
       imports: [ReportDetailPage],
@@ -38,11 +40,13 @@ describe('ReportDetailPage review decision', () => {
     });
     TestBed.inject(SessionService).user.set({ id: 's', role: 'MAINTENANCE_STAFF' } as never);
     http = TestBed.inject(HttpTestingController);
-    const fixture = TestBed.createComponent(ReportDetailPage);
+    fixture = TestBed.createComponent(ReportDetailPage);
     fixture.componentRef.setInput('id', 'r1');
     fixture.detectChanges();
     http.expectOne('/api/reference/categories').flush({ items: [{ code: 'E', name: 'Electrical' }, { code: 'P', name: 'Plumbing' }] });
-    http.expectOne('/api/reports/r1').flush(DETAIL);
+    http.expectOne('/api/reports/r1').flush(detail);
+    http.expectOne((req) => req.url === '/api/assistant/reassessments' && req.params.get('reportId') === 'r1')
+      .flush({ reportId: 'r1', jobs, assessments: [] });
     await fixture.whenStable();
     fixture.detectChanges(); // runs the effect that pre-fills the form from the AI draft
     return fixture.componentInstance;
@@ -104,6 +108,51 @@ describe('ReportDetailPage review decision', () => {
     await done;
     expect(toasts.at(-1)).toContain('queued');
   });
+
+  it('locks every review decision when a draft job is active after page load', async () => {
+    const page = await setup({
+      ...DETAIL,
+      maintenanceRequestDraftJob: { Id: 'j1', Status: 'PROCESSING', CreatedAt: new Date().toISOString(), FinishedAt: null },
+    });
+    expect(page.reportLocked()).toBe(true);
+    expect(fixture.nativeElement.querySelector('.report-content').hasAttribute('inert')).toBe(true);
+    expect(fixture.nativeElement.querySelector('.report-processing')?.textContent).toContain('Maintenance Request draft');
+    page.form.patchValue({ decision: 'NO_ACTION', decisionReason: 'test' });
+    await page.submitReview();
+    http.expectNone('/api/maintenance/reports/r1/review');
+    expect(toasts.at(-1)).toContain('paused');
+  });
+
+  it('locks review during a queued reassessment and unlocks when status completes', async () => {
+    const page = await setup(DETAIL, [{ id: 'a1', status: 'PENDING' }]);
+    expect(page.reportLocked()).toBe(true);
+    expect(fixture.nativeElement.querySelector('.report-processing')?.textContent).toContain('New AI assessment');
+    page.form.patchValue({ decision: 'DUPLICATE', decisionReason: 'test', duplicateReportId: 'r0' });
+    await page.submitReview();
+    http.expectNone('/api/maintenance/reports/r1/review');
+
+    const status = page.refreshReassessmentStatus();
+    http.expectOne((req) => req.url === '/api/assistant/reassessments' && req.params.get('reportId') === 'r1')
+      .flush({ reportId: 'r1', jobs: [{ id: 'a1', status: 'COMPLETED' }], assessments: [] });
+    await new Promise((r) => setTimeout(r));
+    expect(page.reportLocked()).toBe(true);
+    http.expectOne('/api/reports/r1').flush(DETAIL);
+    await status;
+    fixture.detectChanges();
+    expect(page.reportLocked()).toBe(false);
+  });
+
+  it('locks immediately when the assistant queues a reassessment in the same tab', async () => {
+    const page = await setup();
+    TestBed.inject(ReportJobEvents).notify('r1', true);
+    fixture.detectChanges();
+    expect(page.reportLocked()).toBe(true);
+    expect(fixture.nativeElement.querySelector('.report-content').hasAttribute('inert')).toBe(true);
+    http.expectOne((req) => req.url === '/api/assistant/reassessments' && req.params.get('reportId') === 'r1')
+      .flush({ reportId: 'r1', jobs: [{ id: 'a1', status: 'PENDING' }], assessments: [] });
+    await fixture.whenStable();
+    expect(page.reportLocked()).toBe(true);
+  });
 });
 
 describe('ReportDetailPage map location', () => {
@@ -119,6 +168,10 @@ describe('ReportDetailPage map location', () => {
     fixture.detectChanges();
     http.match('/api/reference/categories').forEach((r) => r.flush({ items: [] }));
     http.expectOne('/api/reports/r1').flush(DETAIL);
+    if (role === 'MAINTENANCE_SUPERVISOR') {
+      http.expectOne((req) => req.url === '/api/assistant/reassessments' && req.params.get('reportId') === 'r1')
+        .flush({ reportId: 'r1', jobs: [], assessments: [] });
+    }
     await fixture.whenStable();
     fixture.detectChanges();
     return { http, el: fixture.nativeElement as HTMLElement };

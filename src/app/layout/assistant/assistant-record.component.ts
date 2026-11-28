@@ -14,6 +14,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { SessionService } from '@app/core/auth/session.service';
+import { ReportJobEvents } from '@app/core/data/report-job-events.service';
 import { HumanizePipe } from '@app/shared/pipes/humanize.pipe';
 import { UiService } from '@app/shared/services/ui.service';
 import { AssistantApi, newKey } from './assistant.api';
@@ -36,7 +37,7 @@ export const JOB_POLL_MS = 10_000;
 /**
  * Draft-only helpers and guarded reassessment for the record on screen. Nothing here submits a workflow decision:
  * drafts are private text the human pastes into the real form, and a reassessment only queues a new AI assessment
- * after an explicit confirmation; the current assessment and every human decision stay as they are.
+ * after an explicit confirmation; the current assessment stays visible and review controls pause while it runs.
  */
 @Component({
   selector: 'app-assistant-record',
@@ -58,6 +59,7 @@ export class AssistantRecordComponent {
   private readonly api = inject(AssistantApi);
   private readonly ui = inject(UiService);
   private readonly session = inject(SessionService);
+  private readonly reportJobs = inject(ReportJobEvents);
 
   readonly jobStatus = JOB_STATUS;
   readonly fact = signal<RecordFact | null>(null);
@@ -183,7 +185,8 @@ export class AssistantRecordComponent {
       this.jobKey ??= newKey();
       await this.api.requestReassessment({ reportId: ctx.id, reason }, { key: this.jobKey });
       this.jobKey = null;
-      return 'Reassessment queued. The current assessment stays reviewable until the new one is ready.';
+      this.reportJobs.notify(ctx.id, true);
+      return 'Reassessment queued. Review controls are paused until the new assessment finishes.';
     });
   }
 
@@ -196,6 +199,7 @@ export class AssistantRecordComponent {
       });
       if (!ok) return null;
       await this.api.cancelReassessment(jobId, true);
+      this.reportJobs.notify(this.context().id, false);
       return 'Reassessment cancelled. The current assessment was not changed.';
     });
   }
