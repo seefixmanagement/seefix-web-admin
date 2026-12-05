@@ -33,7 +33,7 @@
     <app-priority-badge [score]="r['LivePriorityScore']" />
     <span class="muted">Agent: {{ r['AgentStatus'] | humanize }}</span>
     <span class="spacer" style="flex: 1"></span>
-    <button mat-stroked-button (click)="data.reload()" [disabled]="data.loading()"><mat-icon>refresh</mat-icon>Refresh</button>
+    <button mat-stroked-button (click)="refreshReport()" [disabled]="data.loading()"><mat-icon>refresh</mat-icon>Refresh</button>
   </div>
 
   <div class="ticket">
@@ -112,6 +112,13 @@
               <div style="grid-column: 1 / -1"><label>Preliminary materials</label><p>{{ mr['PreliminaryMaterialsNotes'] }}</p></div>
             }
           </div>
+        } @else if (awaitingInitialDraft()) {
+          @if (initialDraftWaitExpired()) {
+            <p role="status" class="muted">The initial AI draft is still unavailable. Select Refresh to check again, or Regenerate AI draft to retry generation.</p>
+          } @else {
+            <mat-progress-bar mode="indeterminate" aria-label="Waiting for initial AI draft" />
+            <p role="status">AI assessment complete. Waiting for the initial Maintenance Request draft. This page checks automatically; Internal and Procurement become available when the draft is saved.</p>
+          }
         } @else {
           <p class="muted">No Maintenance Request draft yet.</p>
         }
@@ -128,7 +135,11 @@
               <mat-radio-button value="DUPLICATE">Duplicate</mat-radio-button>
             </mat-radio-group>
             @if (!canRoute()) {
-              <p class="muted">Internal/Procurement routing needs a Facility Issue assessment with an AI draft.</p>
+              @if (awaitingInitialDraft() && !initialDraftWaitExpired()) {
+                <p class="muted">Internal and Procurement are waiting for the initial AI draft and will unlock automatically.</p>
+              } @else {
+                <p class="muted">Internal/Procurement routing needs a Facility Issue assessment with an AI draft.</p>
+              }
             }
 
             @if (decision() === 'INTERNAL' || decision() === 'PROCUREMENT') {

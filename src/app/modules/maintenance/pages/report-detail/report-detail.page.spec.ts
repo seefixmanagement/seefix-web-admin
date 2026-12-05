@@ -27,7 +27,7 @@ describe('ReportDetailPage review decision', () => {
   let toasts: string[];
   let fixture: ComponentFixture<ReportDetailPage>;
 
-  async function setup(detail: typeof DETAIL & { maintenanceRequestDraftJob?: object } = DETAIL, jobs: object[] = []) {
+  async function setup(detail: Omit<typeof DETAIL, "maintenanceRequest"> & { maintenanceRequest: typeof DETAIL.maintenanceRequest | null; maintenanceRequestDraftJob?: object | null } = DETAIL, jobs: object[] = []) {
     toasts = [];
     TestBed.configureTestingModule({
       imports: [ReportDetailPage],
@@ -90,6 +90,117 @@ describe('ReportDetailPage review decision', () => {
     expect(toasts.at(-1)).toContain('original report');
     page.form.patchValue({ duplicateReportId: 'r0' });
     expect(await submitAndCapture(page)).toEqual({ decision: 'DUPLICATE', notes: undefined, decisionReason: 'Same leak', duplicateReportId: 'r0' });
+  });
+
+  it('automatically refreshes the initial missing draft even without a draft job row', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      const page = await setup({ ...DETAIL, maintenanceRequest: null, maintenanceRequestDraftJob: null });
+      expect(page.awaitingInitialDraft()).toBe(true);
+      expect(page.canRoute()).toBe(false);
+      expect(fixture.nativeElement.textContent).toContain('Waiting for the initial Maintenance Request draft');
+      page.form.patchValue({ decision: 'NO_ACTION', notes: 'Reviewer note' });
+
+      vi.advanceTimersByTime(3000);
+      http.expectOne('/api/reports/r1').flush(DETAIL);
+      await fixture.whenStable();
+      fixture.detectChanges();
+      expect(page.awaitingInitialDraft()).toBe(false);
+      expect(page.canRoute()).toBe(true);
+      expect(page.form.value.scopeOfWork).toBe('Fix it');
+      expect(page.form.value.notes).toBe('Reviewer note');
+      expect(page.form.value.decision).toBe('NO_ACTION');
+      // The first draft is ready: no further report-detail polling.
+      vi.advanceTimersByTime(3000);
+      http.expectNone('/api/reports/r1');
+      http.match((req) => req.url === '/api/assistant/reassessments').forEach(r => r.flush({ jobs: [], assessments: [] }));
+    } finally {
+      fixture?.destroy();
+      vi.useRealTimers();
+    }
+  });
+
+  it('refreshes a processing assessment, then continues waiting for its initial draft', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      const page = await setup({ ...DETAIL, report: { ...DETAIL.report, Status: 'SUBMITTED', AgentStatus: 'PROCESSING' }, maintenanceRequest: null });
+      expect(page.assessmentPending()).toBe(true);
+      vi.advanceTimersByTime(3000);
+      http.expectOne('/api/reports/r1').flush({ ...DETAIL, maintenanceRequest: null });
+      await fixture.whenStable();
+      fixture.detectChanges();
+      expect(page.canReview()).toBe(true);
+      expect(page.awaitingInitialDraft()).toBe(true);
+      expect(page.canRoute()).toBe(false);
+
+      vi.advanceTimersByTime(3000);
+      http.match((req) => req.url === '/api/assistant/reassessments').forEach(r => r.flush({ jobs: [], assessments: [] }));
+      http.expectOne('/api/reports/r1').flush(DETAIL);
+      await fixture.whenStable();
+      fixture.detectChanges();
+      expect(page.canRoute()).toBe(true);
+    } finally {
+      fixture?.destroy();
+      vi.useRealTimers();
+    }
+  });
+
+  it('does not poll for a known failed draft job', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      const page = await setup({ ...DETAIL, maintenanceRequest: null, maintenanceRequestDraftJob: { Id: 'j1', Status: 'FAILED' } });
+      expect(page.awaitingInitialDraft()).toBe(false);
+      expect(page.canRegenerate()).toBe(true);
+      expect(page.canRoute()).toBe(false);
+      vi.advanceTimersByTime(3000);
+      http.expectNone('/api/reports/r1');
+    } finally {
+      fixture?.destroy();
+      vi.useRealTimers();
+    }
+  });
+
+  it('does not wait for a draft after a non-facility assessment', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      const page = await setup({ ...DETAIL, report: { ...DETAIL.report, ScopeDecision: 'No Visible Maintenance Issue' }, maintenanceRequest: null });
+      expect(page.awaitingInitialDraft()).toBe(false);
+      expect(page.canRoute()).toBe(false);
+      vi.advanceTimersByTime(3000);
+      http.expectNone('/api/reports/r1');
+    } finally {
+      fixture?.destroy();
+      vi.useRealTimers();
+    }
+  });
+
+  it('stops waiting for an untracked initial draft after the bounded window and allows manual retry', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+    try {
+      const page = await setup({ ...DETAIL, maintenanceRequest: null });
+      vi.setSystemTime(Date.now() + 5 * 60_000);
+      vi.advanceTimersByTime(3000);
+      fixture.detectChanges();
+      expect(page.initialDraftWaitExpired()).toBe(true);
+      expect(page.canRegenerate()).toBe(true);
+      expect(fixture.nativeElement.textContent).toContain('initial AI draft is still unavailable');
+      http.expectNone('/api/reports/r1');
+
+      const refresh = page.refreshReport();
+      http.expectOne('/api/reports/r1').flush({ ...DETAIL, maintenanceRequest: null });
+      await refresh;
+      fixture.detectChanges();
+      expect(page.initialDraftWaitExpired()).toBe(false);
+      vi.advanceTimersByTime(3000);
+      http.match((req) => req.url === '/api/assistant/reassessments').forEach(r => r.flush({ jobs: [], assessments: [] }));
+      http.expectOne('/api/reports/r1').flush(DETAIL);
+      await fixture.whenStable();
+      fixture.detectChanges();
+      expect(page.canRoute()).toBe(true);
+    } finally {
+      fixture?.destroy();
+      vi.useRealTimers();
+    }
   });
 
   it('accepts a queued draft job and reloads instead of waiting for AI generation', async () => {

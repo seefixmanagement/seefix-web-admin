@@ -24,6 +24,9 @@ import { ReassessmentJob } from '@app/layout/assistant/assistant.model';
 import { CategoryRef, Decision, URGENCIES } from '../../maintenance.models';
 import { MaintenanceService } from '../../maintenance.service';
 
+const REPORT_POLL_MS = 3000;
+const INITIAL_DRAFT_WAIT_MS = 5 * 60_000;
+
 const RISKS: [string, string][] = [
   ['RiskImmediateDanger', 'Immediate danger'],
   ['RiskElectricalExposure', 'Electrical exposure'],
@@ -58,6 +61,10 @@ export class ReportDetailPage {
   private readonly reportJobs = inject(ReportJobEvents);
   private readonly destroyRef = inject(DestroyRef);
   private draftPollTimer: ReturnType<typeof setTimeout> | null = null;
+  private reportPollId: string | null = null;
+  private reportPollInFlight = false;
+  private initialDraftWaitStartedAt: number | null = null;
+  readonly initialDraftWaitExpired = signal(false);
   private reassessmentPollTimer: ReturnType<typeof setTimeout> | null = null;
   private reassessmentRun = 0;
   private needsReportRefresh = false;
@@ -95,6 +102,25 @@ export class ReportDetailPage {
   /** Server checks everything again; this only decides whether to show the form. */
   readonly canReview = computed(
     () => this.isStaff() && this.r()?.['Status'] === 'PENDING_REVIEW' && this.r()?.['AgentStatus'] === 'COMPLETED',
+  );
+  /**
+   * The initial report worker saves assessment completion before generating the
+   * first draft inline. Unlike explicit regeneration, it has no draft-job row.
+   */
+  readonly awaitingInitialDraft = computed(() =>
+    this.canReview() && this.facility() && !this.mr()
+      && !this.draftJobActive()
+      && !['FAILED', 'SUPERSEDED'].includes(this.draftJob()?.Status ?? ''),
+  );
+  readonly assessmentPending = computed(() =>
+    this.isStaff() && this.r()?.['Status'] === 'SUBMITTED'
+      && ['PENDING', 'PROCESSING'].includes(this.r()?.['AgentStatus'] ?? ''),
+  );
+  private readonly shouldPollReport = computed(() =>
+    this.r()?.['Id'] === this.id() && (
+      this.draftJobActive() || this.assessmentPending()
+      || (this.awaitingInitialDraft() && !this.initialDraftWaitExpired())
+    ),
   );
   readonly canRoute = computed(() => this.facility() && !this.reportLocked() && this.mr()?.['Status'] === 'DRAFT');
   readonly canRegenerate = computed(
@@ -134,16 +160,29 @@ export class ReportDetailPage {
       }
     });
     effect(() => {
-      const active = this.draftJobActive();
-      if (active) this.scheduleDraftPoll();
-      else if (this.draftPollTimer) {
-        clearTimeout(this.draftPollTimer);
-        this.draftPollTimer = null;
-      }
+      const reportId = this.id();
+      const waiting = this.r()?.['Id'] === reportId && this.awaitingInitialDraft();
+      const shouldPoll = this.shouldPollReport();
+      untracked(() => {
+        if (this.reportPollId !== reportId) {
+          this.stopDraftPoll();
+          this.reportPollId = reportId;
+          this.initialDraftWaitStartedAt = null;
+          this.initialDraftWaitExpired.set(false);
+        }
+        if (!waiting) {
+          this.initialDraftWaitStartedAt = null;
+          this.initialDraftWaitExpired.set(false);
+        } else if (this.initialDraftWaitStartedAt === null) {
+          this.initialDraftWaitStartedAt = Date.now();
+        }
+        if (shouldPoll || this.shouldPollReport()) this.scheduleDraftPoll();
+        else this.stopDraftPoll();
+      });
     });
     this.destroyRef.onDestroy(() => {
       this.destroyed = true;
-      if (this.draftPollTimer) clearTimeout(this.draftPollTimer);
+      this.stopDraftPoll();
       if (this.reassessmentPollTimer) clearTimeout(this.reassessmentPollTimer);
       this.reassessmentRun++;
     });
@@ -209,14 +248,45 @@ export class ReportDetailPage {
     }
   }
 
+  private stopDraftPoll(): void {
+    if (this.draftPollTimer !== null) clearTimeout(this.draftPollTimer);
+    this.draftPollTimer = null;
+  }
+
   private scheduleDraftPoll(): void {
-    if (this.destroyed || this.draftPollTimer || !this.draftJobActive()) return;
+    if (this.destroyed || this.draftPollTimer !== null || this.reportPollInFlight || !this.shouldPollReport()) return;
+    const reportId = this.id();
     this.draftPollTimer = setTimeout(async () => {
       this.draftPollTimer = null;
-      await this.data.reload();
-      // load() retains the last value on a transient network error.
+      if (this.destroyed || reportId !== this.id() || !this.shouldPollReport()) return;
+      if (this.awaitingInitialDraft() && this.initialDraftWaitStartedAt !== null
+        && Date.now() - this.initialDraftWaitStartedAt >= INITIAL_DRAFT_WAIT_MS) {
+        // No job record means we cannot distinguish a slow first draft from a
+        // failed generation. Stop the hot poll; keep the explicit retry usable.
+        this.initialDraftWaitExpired.set(true);
+        return;
+      }
+      // Do not compete with a manual refresh or a report write/reload.
+      if (!this.data.loading() && !this.busy()) {
+        this.reportPollInFlight = true;
+        try {
+          await this.data.reload();
+        } finally {
+          this.reportPollInFlight = false;
+        }
+      }
+      // load() retains the last value on transient errors. Stop once the
+      // draft arrives, the report leaves review, or the page is destroyed.
       this.scheduleDraftPoll();
-    }, 3000);
+    }, REPORT_POLL_MS);
+  }
+
+  refreshReport(): Promise<void> {
+    if (this.awaitingInitialDraft()) {
+      this.initialDraftWaitStartedAt = Date.now();
+      this.initialDraftWaitExpired.set(false);
+    }
+    return this.data.reload();
   }
 
   overridden(): boolean {
