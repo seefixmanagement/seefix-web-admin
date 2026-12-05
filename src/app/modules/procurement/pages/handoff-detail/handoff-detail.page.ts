@@ -16,6 +16,7 @@ import { Row } from '@app/core/models/api.model';
 import { PROCUREMENT_ACTORS, SUPERVISOR } from '@app/core/models/user.model';
 import { load } from '@app/core/utils/load';
 import { environment } from '@env/environment';
+import { DocumentViewerService } from '@app/shared/services/document-viewer.service';
 import { UiService } from '@app/shared/services/ui.service';
 import { SHARED_IMPORTS } from '@app/shared/shared.imports';
 import { DOCUMENT_TYPES, EXECUTION_TYPES } from '../../procurement.models';
@@ -34,6 +35,7 @@ import { ProcurementService } from '../../procurement.service';
 export class HandoffDetailPage {
   private readonly procurement = inject(ProcurementService);
   private readonly ui = inject(UiService);
+  readonly viewer = inject(DocumentViewerService);
   private readonly fb = inject(FormBuilder);
   readonly session = inject(SessionService);
   readonly id = input.required<string>();
@@ -42,7 +44,9 @@ export class HandoffDetailPage {
 
   readonly data = load(() => this.procurement.handoff(this.id()));
   readonly busy = signal(false);
-  readonly file = signal<File | null>(null);
+  readonly files = signal<File[]>([]);
+  readonly progress = signal('');
+  readonly supportedFiles = '.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.jpg,.jpeg,.png,.webp';
   readonly maxDocumentMb = environment.maxDocumentMb;
 
   readonly h = computed(() => this.data.value()?.handoff ?? null);
@@ -106,19 +110,44 @@ export class HandoffDetailPage {
   }
 
   pickFile(input: HTMLInputElement): void {
-    this.file.set(input.files?.[0] ?? null);
+    this.files.set(Array.from(input.files ?? []));
   }
 
   async upload(input: HTMLInputElement): Promise<void> {
-    const file = this.file();
-    if (!file) return this.ui.toast('Choose a file first.');
-    if (file.size > this.maxDocumentMb * 1024 * 1024) return this.ui.toast(`Files must be ${this.maxDocumentMb} MB or smaller.`);
+    if (this.busy() || !this.open() || !this.isActor()) return;
+    const files = this.files();
+    if (!files.length) return this.ui.toast('Choose files first.');
     const v = this.docForm.getRawValue();
     const fields = { documentType: v.documentType ?? 'OTHER', clarificationId: v.clarificationId || null };
-    await this.run(() => this.procurement.uploadDocument(this.id(), file, fields), 'Document uploaded.', () => {
-      this.file.set(null);
+    if (fields.documentType === 'CLARIFICATION_ATTACHMENT' && !fields.clarificationId) {
+      return this.ui.toast('Select a clarification for these attachments.');
+    }
+    if (files.some(f => f.size === 0 || f.size > this.maxDocumentMb * 1024 * 1024 ||
+      !/\.(pdf|docx?|xlsx?|pptx?|jpe?g|png|webp)$/i.test(f.name))) {
+      return this.ui.toast('Choose supported, nonempty documents within the ' + this.maxDocumentMb + ' MB limit.');
+    }
+    this.busy.set(true);
+    const failed: File[] = [];
+    let completed = 0;
+    try {
+      for (const file of files) {
+        this.progress.set(`Uploading ${completed + 1} of ${files.length}: ${file.name}`);
+        try {
+          await firstValueFrom(this.procurement.uploadDocument(this.id(), file, fields));
+        } catch (e) {
+          failed.push(file);
+          this.ui.error(e);
+        }
+        completed++;
+      }
+      this.files.set(failed);
       input.value = '';
-    });
+      this.ui.toast(`${files.length - failed.length} uploaded; ${failed.length} failed.`);
+    } finally {
+      this.progress.set('');
+      this.busy.set(false);
+      await this.data.reload();
+    }
   }
 
   async recordOutcome(): Promise<void> {

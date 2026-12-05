@@ -60,37 +60,42 @@
         @for (d of data.value()!.documents; track d['Id']) {
           <div class="doc">
             <mat-icon>description</mat-icon>
-            <a [href]="d['SecureUrl']" target="_blank" rel="noopener">{{ d['FileName'] ?? 'Document' }}</a>
+            <a [href]="viewer.previewUrl(d)" target="_blank" rel="noopener noreferrer">{{ d['FileName'] ?? 'Document' }}</a>
+            <a [href]="viewer.downloadUrl(d)" target="_blank" rel="noopener noreferrer" aria-label="Download document" title="Download document"><mat-icon>download</mat-icon></a>
             <span class="muted">{{ d['DocumentType'] | humanize }} · {{ d['CreatedAt'] | date: 'MMM d' }}</span>
           </div>
         } @empty {
           <p class="muted">No documents.</p>
         }
-        @if (isActor()) {
+        @if (isActor() && open()) {
           <form [formGroup]="docForm" (ngSubmit)="upload(picker)" class="form-grid" style="margin-top: 12px">
-            <input #picker type="file" hidden (change)="pickFile(picker)" />
+            <input #picker type="file" multiple [accept]="supportedFiles" hidden (change)="pickFile(picker)" />
             <div class="span-all file-row">
-              <button mat-stroked-button type="button" (click)="picker.click()"><mat-icon>attach_file</mat-icon>Choose file</button>
-              <span class="muted"> {{ file()?.name ?? 'No file chosen (max ' + maxDocumentMb + ' MB)' }}</span>
+              <button mat-stroked-button type="button" (click)="picker.click()" [disabled]="busy()"><mat-icon>attach_file</mat-icon>Choose files</button>
+              <span class="muted"> {{ files().length ? files().length + ' file(s) selected' : 'No files chosen (max ' + maxDocumentMb + ' MB each)' }}</span>
+            </div>
+            <div class="span-all">
+              @for (f of files(); track $index) { <div>{{ f.name }}</div> }
+              @if (progress()) { <p role="status">{{ progress() }}</p> }
             </div>
             <mat-form-field>
               <mat-label>Document type</mat-label>
               <mat-select formControlName="documentType">
                 @for (t of documentTypes; track t) {
-                  <mat-option [value]="t">{{ t | humanize }}</mat-option>
+                  <mat-option [value]="t" [disabled]="t === 'CLARIFICATION_ATTACHMENT' && !data.value()!.clarifications.length">{{ t | humanize }}</mat-option>
                 }
               </mat-select>
             </mat-form-field>
             <mat-form-field>
-              <mat-label>For clarification (optional)</mat-label>
-              <mat-select formControlName="clarificationId">
+              <mat-label>For clarification</mat-label>
+              <mat-select formControlName="clarificationId" [disabled]="!data.value()!.clarifications.length || busy()">
                 <mat-option value="">None</mat-option>
                 @for (c of data.value()!.clarifications; track c['Id']) {
                   <mat-option [value]="c['Id']">{{ c['Question'] }}</mat-option>
                 }
               </mat-select>
             </mat-form-field>
-            <div class="span-all"><button mat-stroked-button type="submit" [disabled]="busy() || !file()">Upload</button></div>
+            <div class="span-all"><button mat-stroked-button type="submit" [disabled]="busy() || !files().length || (docForm.controls.documentType.value === 'CLARIFICATION_ATTACHMENT' && !docForm.controls.clarificationId.value)">Upload</button></div>
           </form>
         }
       </section>
