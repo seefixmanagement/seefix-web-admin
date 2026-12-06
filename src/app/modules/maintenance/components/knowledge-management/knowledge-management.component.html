@@ -1,7 +1,7 @@
 <mat-expansion-panel>
  <mat-expansion-panel-header><mat-panel-title>Maintenance knowledge references</mat-panel-title></mat-expansion-panel-header>
  <p class="muted">Advisory sources only. Neither document text nor a historical case authorizes a repair, worker qualification, stock availability or automatic closure.</p>
- <div class="fields"><mat-form-field><mat-label>Search technical knowledge</mat-label><input matInput maxlength="300" [(ngModel)]="term" (keyup.enter)="search()"></mat-form-field></div>
+ <div class="fields"><mat-form-field><mat-label>Search technical knowledge</mat-label><input matInput maxlength="200" [(ngModel)]="term" (keyup.enter)="search()"></mat-form-field></div>
  <button mat-stroked-button [disabled]="busy()||!term.trim()" (click)="search()">Search</button>
  @if(result();as r){
   @if(!r.available){<p>Knowledge migration not installed.</p>}
@@ -10,6 +10,11 @@
    @for(h of r.history;track h.id){<div class="entry"><strong>Verified historical reference · {{h.category}} · {{h.route}}</strong><p>{{h.excerpt}}</p></div>}
    @if(!r.documents.length&&!r.history.length){<p>No matching references.</p>}
   </div>}
+ }
+ @if(catalog();as drafts){
+  <h3>Draft defect references ({{drafts.total}} matching)</h3>
+  <p class="muted">AI-authored review candidates, not approved operational procedures. Showing up to 25 matches.</p>
+  <div class="results">@for(d of drafts.items;track d.defectCode){<div class="entry"><strong>{{d.defectCode.replaceAll('_',' ')}} · {{d.category}}</strong><p>{{d.observation || d.conditions}}</p>@if(d.reviewFocus){<p>Review: {{d.reviewFocus}}</p>}<p>Suggested capability: {{d.capability}} · Verification: {{d.completionEvidence}}</p></div>}@empty{<p>No matching draft defects.</p>}</div>
  }
  @if(manage()){
  <h3>Knowledge administration</h3><button mat-stroked-button [disabled]="busy()" (click)="refresh()">Load records</button>
