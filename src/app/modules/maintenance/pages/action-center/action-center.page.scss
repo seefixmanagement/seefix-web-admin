@@ -1,1 +1,7 @@
 // Page uses the global .page-head / .table-wrap layout classes (src/styles/_layout.scss).
+
+.shadow-panel { margin-bottom: 1.5rem; padding: 1rem; border: 1px solid var(--mat-sys-outline-variant, #ccc); border-radius: 12px; }
+.shadow-panel h2 { font-size: 1.125rem; margin: 0 0 .5rem; }
+.shadow-list { max-height: 320px; overflow: auto; }
+.shadow-item { display: grid; gap: .25rem; padding: .75rem 0; border-top: 1px solid var(--mat-sys-outline-variant, #ccc); overflow-wrap: anywhere; }
+.shadow-item small { color: var(--mat-sys-on-surface-variant, inherit); }
