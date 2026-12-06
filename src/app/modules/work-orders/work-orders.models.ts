@@ -67,4 +67,6 @@ export interface AssignRequest {
   responsibleLeadContact: string | null;
   responsibleLeadEmail: string | null;
   reason?: string;
+  overrideAutomation?: boolean;
+  expectedAssignedAt?: string;
 }
