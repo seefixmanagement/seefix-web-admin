@@ -20,6 +20,7 @@ import { humanize } from '@app/shared/pipes/humanize.pipe';
 import { UiService } from '@app/shared/services/ui.service';
 import { SHARED_IMPORTS } from '@app/shared/shared.imports';
 import { AssignableUser, COMPLETION_UPLOAD, NEXT_STATUS } from '../../work-orders.models';
+import { ExternalDispatchComponent } from '../../components/external-dispatch/external-dispatch.component';
 import { DispatchReadinessComponent } from '../../components/dispatch-readiness/dispatch-readiness.component';
 import { DispatchPreview, WorkOrdersService } from '../../work-orders.service';
 
@@ -53,7 +54,7 @@ interface PlannedVsActual {
 @Component({
   selector: 'app-work-order-detail-page',
   imports: [
-    DispatchReadinessComponent, DatePipe, RouterLink, ReactiveFormsModule, MatButtonModule, MatCheckboxModule, MatExpansionModule,
+    ExternalDispatchComponent, DispatchReadinessComponent, DatePipe, RouterLink, ReactiveFormsModule, MatButtonModule, MatCheckboxModule, MatExpansionModule,
     MatFormFieldModule, MatIconModule, MatInputModule, MatMenuModule, MatSelectModule, ...SHARED_IMPORTS,
   ],
   templateUrl: './work-order-detail.page.html',
@@ -113,8 +114,9 @@ export class WorkOrderDetailPage implements OnDestroy {
     }
     return rows;
   });
-  readonly readOnlyCrew = computed(() => this.data.value()?.accessMode==='READ_ONLY');
+  readonly readOnlyCrew = computed(() => ['READ_ONLY','COORDINATE'].includes(this.data.value()?.accessMode??''));
   readonly closed = computed(() => ['COMPLETED', 'CANCELLED'].includes(this.status() ?? ''));
+  readonly isExternal = computed(() => this.wo()?.['RouteType']==='PROCUREMENT' && ['AGENCY','CONTRACTOR','INDIVIDUAL','GROUP'].includes(this.wo()?.['ExecutionType']));
   readonly canAssign = computed(() => this.isStaff() && ['PENDING_ASSIGNMENT', 'ASSIGNED'].includes(this.status() ?? ''));
   readonly nextStatuses = computed(() => this.readOnlyCrew()?[]:NEXT_STATUS[this.status() ?? ''] ?? []);
   readonly completionPhotos = computed(() =>
