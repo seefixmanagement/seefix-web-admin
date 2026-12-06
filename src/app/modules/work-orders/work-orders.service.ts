@@ -6,7 +6,7 @@ import { DirectUploadService } from '@app/core/http/direct-upload.service';
 import { Items, Row } from '@app/core/models/api.model';
 import { AssignRequest, AssignableUser, WorkOrderDetail, WorkOrderItem } from './work-orders.models';
 
-/** Full list (every page). The API scopes WORKER to the work orders they lead; server order is CreatedAt DESC, Id DESC. */
+/** Full list (every page). The API scopes WORKER to lead assignments and active reserved crew assignments; server order is CreatedAt DESC, Id DESC. */
 export const WORK_ORDERS: DatasetDef<WorkOrderItem> = {
   key: 'work-orders',
   path: '/api/work-orders',
@@ -21,6 +21,7 @@ export interface DispatchPreview {
   leadUserId?: string | null;
   leadName?: string | null;
   crewUserIds?: string[];
+  department?: string | null;
   party?: string;
   coordinatorUserId?: string;
   deliveryChannel?: string;
