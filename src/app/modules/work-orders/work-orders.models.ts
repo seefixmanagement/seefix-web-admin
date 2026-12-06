@@ -23,7 +23,7 @@ export const COMPLETION_UPLOAD = {
   types: ['image/jpeg', 'image/png', 'image/webp'],
 };
 
-/** GET /api/work-orders (WORKER sees only work orders where they are the lead). */
+/** GET /api/work-orders (WORKER sees lead assignments and active reserved crew assignments). */
 export interface WorkOrderItem {
   id: string;
   workOrderNo: string;
@@ -42,6 +42,7 @@ export interface WorkOrderItem {
 /** GET /api/work-orders/:id (raw DB rows). */
 export interface WorkOrderDetail {
   workOrder: Row;
+  accessMode?: 'OPERATE' | 'READ_ONLY';
   assignments: Row[];
   people: Row[];
   materials: Row[];
