@@ -8,6 +8,33 @@
   </div>
 </div>
 
+<section class="shadow-panel" aria-label="Automation shadow activity">
+  <h2>Automation activity — shadow mode</h2>
+  <p>Draft policy evaluations only. No maintenance decisions, assignments or closures are executed.</p>
+  @if (shadow().error) {
+    <p>Automation activity is temporarily unavailable. Manual tasks remain available below.</p>
+  } @else if (shadow().activity; as activity) {
+    @if (!activity.available) {
+      <p>Shadow database migration is not installed.</p>
+    } @else if (!activity.items.length) {
+      <p>No shadow evaluations have been recorded.</p>
+    } @else {
+      <div class="shadow-list">
+        @for (item of activity.items; track item.id) {
+          <div class="shadow-item">
+            <strong>{{ item.referenceNo }} · {{ item.phase | humanize }}</strong>
+            <span>{{ item.action | humanize }} · {{ item.createdAt | date: 'MMM d, h:mm a' }}</span>
+            <span>{{ item.reason }}</span>
+            <small>{{ item.policyVersion }} · {{ item.ruleIds.join(', ') || 'No complete rule match' }}</small>
+          </div>
+        }
+      </div>
+    }
+  } @else {
+    <p>Loading shadow activity…</p>
+  }
+</section>
+
 <app-data-table
   [dataset]="data"
   [columns]="columns"
