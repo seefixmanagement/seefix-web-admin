@@ -20,7 +20,7 @@ import { humanize } from '@app/shared/pipes/humanize.pipe';
 import { UiService } from '@app/shared/services/ui.service';
 import { SHARED_IMPORTS } from '@app/shared/shared.imports';
 import { AssignableUser, COMPLETION_UPLOAD, NEXT_STATUS } from '../../work-orders.models';
-import { WorkOrdersService } from '../../work-orders.service';
+import { DispatchPreview, WorkOrdersService } from '../../work-orders.service';
 
 const { maxFiles: MAX_FILES, maxMb: MAX_MB, maxBytes: MAX_BYTES, types: IMAGE_TYPES } = COMPLETION_UPLOAD;
 
@@ -71,6 +71,27 @@ export class WorkOrderDetailPage implements OnDestroy {
   readonly assignees = signal<AssignableUser[]>([]);
   /** Set when GET /api/work-orders/assignable-users is unavailable (requires seefix-api web-admin support). */
   readonly assigneesError = signal<string | null>(null);
+  readonly dispatchSuggestion = signal<DispatchPreview | null>(null);
+  readonly dispatchSuggestionError = signal(false);
+  readonly dispatchSuggestionBusy = signal(false);
+  private previewSequence = 0;
+  async checkDispatchSuggestion(): Promise<void> {
+    const id = this.id(), seq = ++this.previewSequence;
+    this.dispatchSuggestionBusy.set(true);
+    this.dispatchSuggestion.set(null);
+    this.dispatchSuggestionError.set(false);
+    try {
+      const result = await firstValueFrom(this.workOrders.dispatchPreview(id));
+      if (seq === this.previewSequence && id === this.id()) this.dispatchSuggestion.set(result.preview);
+    } catch {
+      if (seq === this.previewSequence && id === this.id()) this.dispatchSuggestionError.set(true);
+    } finally {
+      if (seq === this.previewSequence) this.dispatchSuggestionBusy.set(false);
+    }
+  }
+  dispatchUserName(id: string): string {
+    return this.assignees().find(u => u.id === id)?.fullName ?? id;
+  }
   readonly busy = signal(false);
   readonly files = signal<{ file: File; url: string }[]>([]);
 
@@ -138,6 +159,17 @@ export class WorkOrderDetailPage implements OnDestroy {
   });
 
   constructor() {
+    effect(() => {
+      this.id();
+      this.status();
+      this.wo()?.['UpdatedAt'];
+      untracked(() => {
+        this.previewSequence++;
+        this.dispatchSuggestion.set(null);
+        this.dispatchSuggestionError.set(false);
+        this.dispatchSuggestionBusy.set(false);
+      });
+    });
     // The Reassign form shows the saved assignment (also after a reload or refresh), unless someone is editing it.
     effect(() => {
       const w = this.wo();
