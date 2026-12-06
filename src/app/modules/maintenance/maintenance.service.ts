@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { DatasetDef } from '@app/core/data/dataset.store';
 import { ApiService } from '@app/core/http/api.service';
 import { Items, Row } from '@app/core/models/api.model';
-import { ActionItem, CategoryRef, MaintenanceReportItem, ReportDetail, ReviewQueueItem, ReviewResult } from './maintenance.models';
+import { ActionException, ActionItem, CategoryRef, MaintenanceReportItem, ReportDetail, ReviewQueueItem, ReviewResult } from './maintenance.models';
 
 /** Full-list datasets (every page, filtered/sorted locally). Server order = business ranking. */
 export const ACTION_CENTER: DatasetDef<ActionItem> = {
@@ -43,6 +43,10 @@ export class MaintenanceService {
   /** Takes the MaintenanceReview id, not the report id. */
   review(id: string) {
     return this.api.get<{ review: Row }>(`/api/maintenance/reviews/${id}`);
+  }
+
+  actionExceptions() {
+    return this.api.get<{available:boolean;items:ActionException[]}>('/api/maintenance/automation/action-exceptions');
   }
 
   shadowActivity() {
