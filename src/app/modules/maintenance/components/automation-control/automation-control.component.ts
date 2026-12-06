@@ -13,8 +13,11 @@ import { UiService } from '@app/shared/services/ui.service';
 type Mode='MANUAL'|'SHADOW'|'ASSISTED'|'AUTONOMOUS';
 interface Control {Mode:Mode;InternalDispatchEnabled:boolean;ExternalDispatchEnabled?:boolean;HybridDispatchEnabled?:boolean;RoutingEnabled?:boolean;CompletionEnabled?:boolean;ApprovalReference:string|null;ExpiresAt:string|null;Revision:string;UpdatedAt:string}
 interface ControlResponse {control:Control;machineExecutionAvailable:boolean}
-interface Job {Id:string;TaskType:string;EntityId:string;Priority:number;Status:string;Attempts:number;LastReason:string|null;UpdatedAt:string;LeaseUntil:string|null}
-interface Jobs {counts:{Status:string;count:number}[];items:Job[]}
+interface Job {Id:string;TaskType:string;EntityId:string;Priority:number;Status:string;Attempts:number;LastReason:string|null;UpdatedAt:string;LeaseUntil:string|null;AdviceAction?:string;AdviceMode?:string}
+interface Heartbeat {WorkerId:string;Lane:string;LastSeenAt:string;Status:string;Recent:boolean;DurationMs:number|null;Processed:string}
+interface Safety {Id:string;ReportNo:string;Signal:string;CreatedAt:string}
+interface Evidence {Id:string;Purpose:string;PublicId:string;Status:string;CheckedAt:string;Disposition:string|null;EvidenceReference:string|null}
+interface Jobs {workers?:Heartbeat[];safety?:Safety[];counts:{Status:string;count:number}[];items:Job[]}
 @Component({
  selector:'app-automation-control',
  imports:[DatePipe,FormsModule,MatButtonModule,MatCheckboxModule,MatFormFieldModule,MatInputModule,MatSelectModule],
@@ -27,11 +30,20 @@ export class AutomationControlComponent {
  private readonly destroy=inject(DestroyRef);
  readonly current=signal<ControlResponse|null>(null);
  readonly jobs=signal<Jobs|null>(null);
+ readonly evidence=signal<Evidence[]>([]);readonly evidenceAvailable=signal(false);readonly evidenceError=signal(false);
+ exceptionsOnly=false;selectedEvidence='';disposition='REPLACE_REQUIRED';evidenceReference='';
+ visibleJobs(){return (this.jobs()?.items??[]).filter(j=>!this.exceptionsOnly||['HUMAN_REVIEW_REQUIRED','WAITING_DEPENDENCY','FAILED','RETRY_SCHEDULED'].includes(j.Status));}
+ async refreshEvidence(){try{const r=await firstValueFrom(this.api.get<{available:boolean;items:Evidence[]}>('/api/v3/workflow/evidence-reviews'));this.evidenceAvailable.set(r.available);this.evidence.set(r.items);this.evidenceError.set(false);}catch{this.evidenceError.set(true);}}
+ async reviewEvidence(){if(!this.selectedEvidence||!this.evidenceReference.trim()||this.busy())return;
+  if(!await this.ui.confirm({title:'Record evidence review?',message:'This records a disposition only. A non-pass verdict cannot be overridden to PASS.',confirm:'Record'}))return;
+  this.busy.set(true);try{await firstValueFrom(this.api.post('/api/v3/workflow/evidence-reviews/'+this.selectedEvidence,{disposition:this.disposition,evidenceReference:this.evidenceReference.trim()}));this.evidenceReference='';await this.refreshEvidence();this.ui.toast('Evidence review recorded.');}catch(e){this.ui.error(e);}finally{this.busy.set(false);}
+ }
  readonly error=signal(false);
  readonly busy=signal(false);
  readonly modes:Mode[]=['MANUAL','SHADOW','ASSISTED','AUTONOMOUS'];
  mode:Mode='SHADOW'; internal=false;external=false;hybrid=false;routing=false;completion=false; approvalReference=''; expiresAt='';
  constructor(){
+  void this.refreshEvidence();
   timer(0,10000).pipe(exhaustMap(()=>this.busy()?EMPTY:this.load().pipe(catchError(()=>{this.error.set(true);return EMPTY;}))),takeUntilDestroyed(this.destroy)).subscribe();
  }
  private load(){return forkJoin({control:this.api.get<ControlResponse>('/api/v3/workflow/control'),jobs:this.api.get<Jobs>('/api/v3/workflow/jobs')}).pipe(tap(r=>{this.current.set(r.control);this.jobs.set(r.jobs);this.error.set(false);}));}

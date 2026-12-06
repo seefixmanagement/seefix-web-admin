@@ -11,8 +11,18 @@
   <mat-form-field><mat-label>Verification expires (local)</mat-label><input matInput type="datetime-local" [(ngModel)]="expiry"></mat-form-field>
  </div>
  <button mat-flat-button type="button" [disabled]="!validSetup()" (click)="save()">Save coordinator</button>
+ @if(hybrid()){
+ <h4>Verified hybrid support</h4><p class="muted">Optional internal crew for the approved external outcome. An active hybrid plan cannot silently downgrade to external-only dispatch.</p>
+ <div class="fields"><mat-form-field><mat-label>Internal crew size (1–8)</mat-label><input matInput type="number" min="1" max="8" [(ngModel)]="crewSize"></mat-form-field>
+ <mat-form-field><mat-label>Department / trade (optional)</mat-label><input matInput maxlength="180" [(ngModel)]="department"></mat-form-field>
+ <mat-form-field><mat-label>Approved support scope reference</mat-label><input matInput maxlength="500" [(ngModel)]="hybridReference"></mat-form-field>
+ <mat-form-field><mat-label>Verification expires</mat-label><input matInput type="datetime-local" [(ngModel)]="hybridExpiry"></mat-form-field></div>
+ <button mat-stroked-button type="button" [disabled]="busy()||!hybridReference.trim()||!hybridExpiry" (click)="saveHybrid()">Save verified hybrid plan</button>
+ }
  }@else if(delivery();as d){
  <p>Delivery status: <strong>{{d.Status}}</strong> · {{d.DeliveryChannel}}</p>
+ @if(d.InternalLeadUserId){<p>Hybrid internal support lead: {{d.InternalLeadUserId}}</p>}
+ @if(supervisor()&&status()==='ASSIGNED'){<div class="fields"><mat-form-field><mat-label>Pre-start reset reason</mat-label><input matInput maxlength="500" [(ngModel)]="resetReason"></mat-form-field></div><button mat-stroked-button type="button" [disabled]="busy()||!resetReason.trim()" (click)="reset()">Reset dispatch</button>}
  @if(d.DeliveredAt){<p>Delivered {{d.DeliveredAt | date:'medium'}} · {{d.DeliveryReference}}</p>}
  @if(d.AcknowledgedAt){<p>Acknowledged {{d.AcknowledgedAt | date:'medium'}} · {{d.AcknowledgmentReference}}</p>}
  @if(d.Status!=='ACKNOWLEDGED'){<p>Work cannot start until actual delivery and acknowledgment are recorded.</p>}

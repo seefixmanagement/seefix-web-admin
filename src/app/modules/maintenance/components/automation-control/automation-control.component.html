@@ -4,7 +4,7 @@
  @if(current();as state){
   <p>Mode: <strong>{{state.control.Mode}}</strong> · Internal dispatch: <strong>{{state.control.InternalDispatchEnabled?'Authorized':'Disabled'}}</strong> · External dispatch: <strong>{{state.control.ExternalDispatchEnabled?'Authorized':'Disabled'}}</strong> · Hybrid: <strong>{{state.control.HybridDispatchEnabled?'Authorized':'Disabled'}}</strong> · Routing: <strong>{{state.control.RoutingEnabled?'Authorized':'Disabled'}}</strong> · Completion: <strong>{{state.control.CompletionEnabled?'Authorized':'Disabled'}}</strong> · Machine endpoint: {{state.machineExecutionAvailable?'Configured':'Disabled'}}</p>
   @if(state.control.ApprovalReference){<p>Approval: {{state.control.ApprovalReference}} · expires {{state.control.ExpiresAt | date:'medium'}}</p>}
-  <p class="muted">Only explicitly approved execution paths are enabled; missing facts go to review. Assisted and shadow modes produce advisory records. The job list records database activity, not a live Worker heartbeat.</p>
+  <p class="muted">Only explicitly approved execution paths are enabled; missing facts go to review. Assisted and shadow modes produce advisory records. Worker telemetry is shown separately from durable job records.</p>
   <div class="controls">
    <mat-form-field><mat-label>Requested mode</mat-label><mat-select [(ngModel)]="mode">@for(m of modes;track m){<mat-option [value]="m">{{m}}</mat-option>}</mat-select></mat-form-field>
    @if(mode==='AUTONOMOUS'){
@@ -19,10 +19,24 @@
  @if(jobs();as queue){
   <h3>Durable workflow queue</h3>
   <div class="counts">@for(item of queue.counts;track item.Status){<div class="count">{{item.Status}} <strong>{{item.count}}</strong></div>}@empty{<p>No jobs recorded.</p>}</div>
+  <h3>Worker heartbeats</h3>
+  @for(w of queue.workers??[];track w.WorkerId){<p><strong>{{w.Lane}} · {{w.Recent?'Recent':'Stale'}}</strong> · {{w.Status}} · {{w.LastSeenAt | date:'medium'}} · last pass {{w.DurationMs??'—'}} ms · processed {{w.Processed}}</p>}@empty{<p>No Worker heartbeat recorded.</p>}
+  <h3>Recent safety escalations</h3>
+  @for(s of queue.safety??[];track s.Id){<p>{{s.ReportNo}} · {{s.Signal==='REPORTER_TEXT'?'Unverified reported concern':'Assessed critical concern'}} · {{s.CreatedAt | date:'medium'}}</p>}@empty{<p>No safety escalations recorded.</p>}
+  <mat-checkbox [(ngModel)]="exceptionsOnly">Show exceptions only (recent 50 jobs)</mat-checkbox>
   <div class="jobs">
-   @for(j of queue.items;track j.Id){
-    <div class="job"><strong>{{j.TaskType}} · {{j.Status}} · priority {{j.Priority}}</strong><span>{{j.EntityId}} · attempts {{j.Attempts}}</span><span>{{j.LastReason || 'Awaiting processing'}}</span><small>{{j.UpdatedAt | date:'medium'}} @if(j.LeaseUntil){ · Lease until {{j.LeaseUntil | date:'medium'}}}</small></div>
+   @for(j of visibleJobs();track j.Id){
+    <div class="job"><strong>{{j.TaskType}} · {{j.Status}} · priority {{j.Priority}}</strong><span>{{j.EntityId}} · attempts {{j.Attempts}}</span><span>{{j.LastReason || 'Awaiting processing'}}</span>@if(j.AdviceAction){<span>Advice: {{j.AdviceAction}} ({{j.AdviceMode}})</span>}<small>{{j.UpdatedAt | date:'medium'}} @if(j.LeaseUntil){ · Lease until {{j.LeaseUntil | date:'medium'}}}</small></div>
    }
   </div>
+ }
+ <h3>Image evidence review</h3>
+ <p class="muted">Review metadata and record a verifiable disposition. This cannot change the original detector verdict.</p>
+ <button mat-stroked-button type="button" (click)="refreshEvidence()">Refresh evidence queue</button>
+ @if(evidenceError()){<p role="alert">Evidence review unavailable.</p>}
+ @if(evidenceAvailable()){
+ <div class="controls"><mat-form-field class="wide"><mat-label>Non-pass evidence check</mat-label><mat-select [(ngModel)]="selectedEvidence">@for(e of evidence();track e.Id){<mat-option [value]="e.Id">{{e.Id}} · {{e.Purpose}} · {{e.Status}} · {{e.Disposition||'Unreviewed'}}</mat-option>}</mat-select></mat-form-field>
+ <mat-form-field><mat-label>Disposition</mat-label><mat-select [(ngModel)]="disposition">@for(d of ['REPLACE_REQUIRED','PROVIDER_RETRY','REFER_TO_SUPERVISOR'];track d){<mat-option [value]="d">{{d}}</mat-option>}</mat-select></mat-form-field>
+ <mat-form-field class="wide"><mat-label>Verification reference</mat-label><input matInput maxlength="500" [(ngModel)]="evidenceReference"></mat-form-field><button mat-flat-button [disabled]="busy()||!selectedEvidence||!evidenceReference.trim()" (click)="reviewEvidence()">Record review</button></div>
  }
 </section>
