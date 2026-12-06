@@ -1,0 +1,24 @@
+<div class="panel">
+ <h3>External dispatch coordination</h3>
+ @if(error()){<p role="alert">External dispatch records unavailable.</p>}
+ <button mat-stroked-button type="button" [disabled]="busy()" (click)="refresh()">Refresh coordination</button>
+ @if(setup();as s){
+ <p class="muted">The approved Procurement party and physical lead are retained. Select the authorized system coordinator separately.</p>
+ <div class="fields">
+  <mat-form-field><mat-label>System coordinator</mat-label><mat-select [(ngModel)]="coordinator">@for(u of s.users;track u.id){<mat-option [value]="u.id">{{u.name}} · {{u.role}}</mat-option>}</mat-select></mat-form-field>
+  <mat-form-field><mat-label>Delivery channel</mat-label><mat-select [(ngModel)]="channel">@for(c of ['DIRECT_COORDINATION','DOCUMENT','EMAIL'];track c){<mat-option [value]="c">{{c}}</mat-option>}</mat-select></mat-form-field>
+  <mat-form-field><mat-label>Verification reference</mat-label><input matInput maxlength="500" [(ngModel)]="reference"></mat-form-field>
+  <mat-form-field><mat-label>Verification expires (local)</mat-label><input matInput type="datetime-local" [(ngModel)]="expiry"></mat-form-field>
+ </div>
+ <button mat-flat-button type="button" [disabled]="!validSetup()" (click)="save()">Save coordinator</button>
+ }@else if(delivery();as d){
+ <p>Delivery status: <strong>{{d.Status}}</strong> · {{d.DeliveryChannel}}</p>
+ @if(d.DeliveredAt){<p>Delivered {{d.DeliveredAt | date:'medium'}} · {{d.DeliveryReference}}</p>}
+ @if(d.AcknowledgedAt){<p>Acknowledged {{d.AcknowledgedAt | date:'medium'}} · {{d.AcknowledgmentReference}}</p>}
+ @if(d.Status!=='ACKNOWLEDGED'){<p>Work cannot start until actual delivery and acknowledgment are recorded.</p>}
+ @if(canRecord()&&d.Status!=='ACKNOWLEDGED'&&status()==='ASSIGNED'){
+  <div class="fields"><mat-form-field><mat-label>{{d.Status==='PENDING_DELIVERY'?'Delivery evidence reference':'Acknowledgment evidence reference'}}</mat-label><input matInput maxlength="500" [(ngModel)]="deliveryReference"></mat-form-field></div>
+  <button mat-flat-button type="button" [disabled]="busy()||!deliveryReference.trim()" (click)="record()">{{d.Status==='PENDING_DELIVERY'?'Record delivery':'Record acknowledgment'}}</button>
+ }
+ }@else if(!busy()){<p>No automated external dispatch record.</p>}
+</div>
