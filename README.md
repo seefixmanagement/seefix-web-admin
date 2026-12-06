@@ -153,3 +153,7 @@ the record afterwards, so a 409 shows the server's current state.
 4. No Buildings/Locations admin endpoints.
 
 Unit tests use HTTP mocks; they don't call a live API.
+
+### Completion photo authenticity
+
+Web Admin uses the same DeepAI upload/query protocol as Mobile Reporter for selected completion photos. Explicit transfer confirmation precedes sequential scans; each photo must pass before submission. Unavailable/CORS/invalid/rejected results retain photos and notes for retry/replacement. The API independently checks versioned originals when enforcement is approved/enabled. Client results are not proof of authenticity and cannot authorize routing or completion. No key is embedded; only authorized programmatic provider access is supported. Provider results, privacy/retention and browser CORS require live acceptance.

@@ -24,6 +24,7 @@ import { AssignableUser, COMPLETION_UPLOAD, NEXT_STATUS } from '../../work-order
 import { ExternalDispatchComponent } from '../../components/external-dispatch/external-dispatch.component';
 import { DispatchReadinessComponent } from '../../components/dispatch-readiness/dispatch-readiness.component';
 import { DispatchPreview, WorkOrdersService } from '../../work-orders.service';
+import { DeepAIImageScreeningService, ScreeningResult, screeningPassed, screeningLabel } from '../../deepai-image-screening.service';
 
 const { maxFiles: MAX_FILES, maxMb: MAX_MB, maxBytes: MAX_BYTES, types: IMAGE_TYPES } = COMPLETION_UPLOAD;
 
@@ -96,7 +97,12 @@ export class WorkOrderDetailPage implements OnDestroy {
     return this.assignees().find(u => u.id === id)?.fullName ?? id;
   }
   readonly busy = signal(false);
-  readonly files = signal<{ file: File; url: string }[]>([]);
+  private readonly imageScreening = inject(DeepAIImageScreeningService);
+  private scanController: AbortController | null = null;
+  readonly screeningBusy = signal(false);
+  readonly files = signal<{ file: File; url: string; screening?: ScreeningResult }[]>([]);
+  readonly allPhotosScreened = computed(() => this.files().length > 0 && this.files().every(f => screeningPassed(f.screening)));
+  readonly screeningLabel = screeningLabel;
 
   readonly wo = computed(() => this.data.value()?.workOrder ?? null);
   readonly status = computed(() => this.wo()?.['Status'] as string | undefined);
@@ -189,6 +195,7 @@ export class WorkOrderDetailPage implements OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.scanController?.abort();
     this.files().forEach((f) => URL.revokeObjectURL(f.url));
   }
 
@@ -283,9 +290,10 @@ export class WorkOrderDetailPage implements OnDestroy {
   }
 
   addFiles(input: HTMLInputElement): void {
+    if(this.screeningBusy() || this.busy()){input.value='';return;}
     const picked = Array.from(input.files ?? []);
     input.value = '';
-    const bad = picked.find((f) => !IMAGE_TYPES.includes(f.type) || f.size > MAX_BYTES);
+    const bad = picked.find((f) => !IMAGE_TYPES.includes(f.type) || f.size === 0 || f.size > MAX_BYTES);
     if (bad) return this.ui.toast(`${bad.name}: use JPEG, PNG or WebP up to ${MAX_MB} MB.`);
     const next = [...this.files(), ...picked.map((file) => ({ file, url: URL.createObjectURL(file) }))];
     if (next.length > MAX_FILES) {
@@ -300,22 +308,45 @@ export class WorkOrderDetailPage implements OnDestroy {
   }
 
   removeFile(i: number): void {
+    if(this.screeningBusy() || this.busy() || !this.files()[i])return;
     URL.revokeObjectURL(this.files()[i].url);
     this.files.update((list) => list.filter((_, j) => j !== i));
   }
 
+  async verifyPhotos(): Promise<void> {
+    if(this.screeningBusy() || this.busy() || !this.files().length || this.allPhotosScreened())return;
+    this.screeningBusy.set(true);
+    const controller=new AbortController(),workOrderId=this.id();this.scanController=controller;
+    try{
+      const ok=await this.ui.confirm({title:'Verify completion photos?',message:'Original image bytes will be sent to DeepAI for AI-generated image screening. Only use photos approved for third-party transfer. Results are probabilistic.',confirm:'Verify photos'});
+      if(!ok||controller.signal.aborted||workOrderId!==this.id())return;
+      for(const item of this.files()){
+        if(controller.signal.aborted||workOrderId!==this.id())break;
+        if(screeningPassed(item.screening))continue;
+        const screening=await this.imageScreening.scan(item.file,controller.signal,item.screening);
+        if(controller.signal.aborted||workOrderId!==this.id())break;
+        this.files.update(list=>list.map(f=>f.file===item.file?{...f,screening}:f));
+        if(screening.status==='unavailable')break;
+      }
+    }catch{if(!controller.signal.aborted)this.ui.toast('Image verification unavailable. Retry or replace the photo.');}
+    finally{if(this.scanController===controller){this.scanController=null;this.screeningBusy.set(false);}}
+  }
+
   async submitCompletion(): Promise<void> {
+    if (this.screeningBusy() || this.busy()) return;
     if (!this.files().length) return this.ui.toast('Add at least one completion photo.');
+    if (!this.allPhotosScreened()) return this.ui.toast('Every completion photo must pass DeepAI screening.');
     if (this.completionForm.invalid) return this.completionForm.markAllAsTouched();
     const ok = await this.ui.confirm({
       title: 'Submit completion?',
       message: 'Photos and notes go to the Maintenance Supervisor for acceptance. The AI completion check is advisory.',
       confirm: 'Submit completion',
     });
-    if (!ok) return;
+    if (!ok || this.screeningBusy() || this.busy() || !this.allPhotosScreened()) return;
     const fields = Object.fromEntries(Object.entries(this.completionForm.getRawValue()).filter(([, v]) => v !== null && v !== ''));
-    const images = this.files().map((f) => f.file);
-    await this.run(() => this.workOrders.submitCompletion(this.id(), images, fields), 'Completion submitted.', () => {
+    const photos=this.files();
+    const images = photos.map((f) => f.file);
+    await this.run(() => this.workOrders.submitCompletion(this.id(), images, { ...fields, imageDigests: photos.map(f=>f.screening!.digest) }), 'Completion submitted.', () => {
       this.files().forEach((f) => URL.revokeObjectURL(f.url));
       this.files.set([]);
       this.completionForm.reset();

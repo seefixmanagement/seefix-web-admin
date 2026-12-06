@@ -109,16 +109,19 @@
               <mat-expansion-panel-header><mat-panel-title>Submit completion</mat-panel-title></mat-expansion-panel-header>
               <form [formGroup]="completionForm" (ngSubmit)="submitCompletion()">
                 <input #picker type="file" accept="image/jpeg,image/png,image/webp" multiple hidden (change)="addFiles(picker)" />
-                <button mat-stroked-button type="button" (click)="picker.click()"><mat-icon>add_a_photo</mat-icon>Add completion photos</button>
+                <button mat-stroked-button type="button" (click)="picker.click()" [disabled]="screeningBusy() || busy()"><mat-icon>add_a_photo</mat-icon>Add completion photos</button>
                 <span class="muted"> {{ files().length }}/5 · JPEG, PNG or WebP, max {{ maxImageMb }} MB each</span>
                 <div class="previews">
                   @for (f of files(); track f.url; let i = $index) {
                     <figure>
                       <button type="button" class="open" (click)="previewFile(i)" [attr.aria-label]="'View ' + f.file.name"><img [src]="f.url" alt="" /></button>
-                      <button mat-mini-fab type="button" (click)="removeFile(i)" aria-label="Remove photo"><mat-icon>close</mat-icon></button>
+                      <button mat-mini-fab type="button" (click)="removeFile(i)" [disabled]="screeningBusy() || busy()" aria-label="Remove photo"><mat-icon>close</mat-icon></button>
+                      <figcaption class="muted">{{ screeningLabel(f.screening) }}</figcaption>
                     </figure>
                   }
                 </div>
+                <p class="muted">DeepAI screening is required before submitting completion photos. Screening does not prove authenticity or repair quality.</p>
+                <button mat-stroked-button type="button" (click)="verifyPhotos()" [disabled]="screeningBusy() || busy() || !files().length || allPhotosScreened()">{{ screeningBusy() ? 'Verifying photos…' : 'Verify / retry photos' }}</button>
                 <div class="form-grid">
                   <mat-form-field class="span-all">
                     <mat-label>Repair notes (required)</mat-label>
@@ -129,7 +132,7 @@
                   <mat-form-field><mat-label>Actual duration (days)</mat-label><input matInput type="number" formControlName="actualDurationDays" /></mat-form-field>
                   <mat-form-field class="span-all"><mat-label>Materials notes</mat-label><textarea matInput rows="2" formControlName="actualMaterialsNotes"></textarea></mat-form-field>
                 </div>
-                <button mat-flat-button type="submit" [disabled]="busy()">Submit completion</button>
+                <button mat-flat-button type="submit" [disabled]="busy() || screeningBusy() || !allPhotosScreened()">Submit completion</button>
               </form>
             </mat-expansion-panel>
           }
