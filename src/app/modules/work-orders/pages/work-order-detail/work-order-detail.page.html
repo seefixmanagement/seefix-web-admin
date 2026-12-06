@@ -5,6 +5,7 @@
     <h1>{{ w['WorkOrderNo'] }}</h1>
     <app-status-chip [value]="w['Status']" />
     <span class="muted">{{ w['RouteType'] | humanize }} route</span>
+    @if(readOnlyCrew()){<span class="muted">Reserved crew member · read-only; coordinate with the responsible lead.</span>}
     <span style="flex: 1"></span>
     <button mat-stroked-button (click)="data.reload(); completion.reload()" [disabled]="data.loading()"><mat-icon>refresh</mat-icon>Refresh</button>
   </div>
@@ -101,7 +102,7 @@
         </section>
       }
 
-      @if (!closed()) {
+      @if (!closed() && !readOnlyCrew()) {
         <mat-accordion multi>
           @if (status() === 'IN_PROGRESS') {
             <mat-expansion-panel [expanded]="true">
@@ -219,10 +220,10 @@
           <dt>Assigned</dt><dd>{{ (w['AssignedAt'] | date: 'MMM d, h:mm a') ?? '—' }}</dd>
           <dt>Started</dt><dd>{{ (w['StartedAt'] | date: 'MMM d, h:mm a') ?? '—' }}</dd>
           <dt>Resolved</dt><dd>{{ (w['ResolvedAt'] | date: 'MMM d, h:mm a') ?? '—' }}</dd>
-          <dt>Report</dt><dd><a [routerLink]="['/reports', w['ReportId']]">Open report</a></dd>
+          @if(!readOnlyCrew()){<dt>Report</dt><dd><a [routerLink]="['/reports', w['ReportId']]">Open report</a></dd>}
         </dl>
         <div class="props-actions">
-          @if (status() === 'ASSIGNED') {
+          @if (status() === 'ASSIGNED' && !readOnlyCrew()) {
             <button mat-flat-button (click)="start()" [disabled]="busy()"><mat-icon>play_arrow</mat-icon>Start work</button>
           }
           @for (t of nextStatuses(); track t) {
@@ -257,6 +258,7 @@
                 @if (dispatchSuggestion(); as suggestion) {
                   <p><strong>{{ suggestion.action | humanize }}</strong> — {{ suggestion.reason }}</p>
                   @if (suggestion.party) { <p>Party: {{ suggestion.party }}</p> }
+                  @if(suggestion.department){<p>Department: {{suggestion.department}}</p>}
                   @if (suggestion.leadUserId; as lead) { <p>Lead: {{ dispatchUserName(lead) }}</p> }
                   @else if (suggestion.leadName) { <p>Lead: {{ suggestion.leadName }}</p> }
                   @if (suggestion.crewUserIds?.length) {
@@ -282,7 +284,7 @@
               @if (assigneesError()) {
                 <mat-hint class="warn-hint">{{ assigneesError() }}</mat-hint>
               } @else {
-                <mat-hint>Workers only see work orders where they are the lead user.</mat-hint>
+                <mat-hint>Workers see lead assignments and actively reserved crew work; crew members have read-only access.</mat-hint>
               }
             </mat-form-field>
             <mat-form-field class="full"><mat-label>Lead name</mat-label><input matInput formControlName="responsibleLeadName" /></mat-form-field>
