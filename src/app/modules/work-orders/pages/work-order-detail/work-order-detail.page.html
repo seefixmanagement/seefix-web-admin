@@ -267,6 +267,7 @@
               </div>
             </div>
           }
+          @if(isSupervisor() && status()==='PENDING_ASSIGNMENT'){<app-dispatch-readiness [orderId]="id()" (saved)="data.reload(); checkDispatchSuggestion()" />}
           <form [formGroup]="assignForm" (ngSubmit)="assign()">
             <mat-form-field class="full"><mat-label>Assigned party</mat-label><input matInput formControlName="assignedPartyName" placeholder="e.g. SEEFIX Electrical Team" /></mat-form-field>
             <!-- dynamic: the hint wraps to two lines in the narrow side column -->
