@@ -7,6 +7,8 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatSortModule } from '@angular/material/sort';
 import { MatTableModule } from '@angular/material/table';
 import { Router } from '@angular/router';
+import { SessionService } from '@app/core/auth/session.service';
+import { AutomationControlComponent } from '../../components/automation-control/automation-control.component';
 import { useDataset } from '@app/core/data/dataset.store';
 import { DataTableComponent } from '@app/shared/components/data-table/data-table.component';
 import { SHARED_IMPORTS } from '@app/shared/shared.imports';
@@ -17,11 +19,12 @@ import { ACTION_CENTER, MaintenanceService, ShadowActivity } from '../../mainten
 /** Default order is the API's business ranking (priority, then age). */
 @Component({
   selector: 'app-action-center-page',
-  imports: [DatePipe, DataTableComponent, MatButtonModule, MatIconModule, MatSortModule, MatTableModule, ...SHARED_IMPORTS],
+  imports: [AutomationControlComponent, DatePipe, DataTableComponent, MatButtonModule, MatIconModule, MatSortModule, MatTableModule, ...SHARED_IMPORTS],
   templateUrl: './action-center.page.html',
   styleUrl: './action-center.page.scss',
 })
 export class ActionCenterPage {
+  readonly session = inject(SessionService);
   private readonly router = inject(Router);
   private readonly maintenance = inject(MaintenanceService);
   readonly shadow = toSignal(timer(0, 15000).pipe(
