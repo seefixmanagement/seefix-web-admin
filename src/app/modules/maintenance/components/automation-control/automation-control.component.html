@@ -2,13 +2,13 @@
  <h2>V3 workflow control</h2>
  @if(error()){<p role="alert">Queue or control data unavailable. The existing manual Action Center remains available.</p>}
  @if(current();as state){
-  <p>Mode: <strong>{{state.control.Mode}}</strong> · Internal dispatch: <strong>{{state.control.InternalDispatchEnabled?'Authorized':'Disabled'}}</strong> · External dispatch: <strong>{{state.control.ExternalDispatchEnabled?'Authorized':'Disabled'}}</strong> · Machine endpoint: {{state.machineExecutionAvailable?'Configured':'Disabled'}}</p>
+  <p>Mode: <strong>{{state.control.Mode}}</strong> · Internal dispatch: <strong>{{state.control.InternalDispatchEnabled?'Authorized':'Disabled'}}</strong> · External dispatch: <strong>{{state.control.ExternalDispatchEnabled?'Authorized':'Disabled'}}</strong> · Hybrid: <strong>{{state.control.HybridDispatchEnabled?'Authorized':'Disabled'}}</strong> · Routing: <strong>{{state.control.RoutingEnabled?'Authorized':'Disabled'}}</strong> · Completion: <strong>{{state.control.CompletionEnabled?'Authorized':'Disabled'}}</strong> · Machine endpoint: {{state.machineExecutionAvailable?'Configured':'Disabled'}}</p>
   @if(state.control.ApprovalReference){<p>Approval: {{state.control.ApprovalReference}} · expires {{state.control.ExpiresAt | date:'medium'}}</p>}
-  <p class="muted">Only explicitly approved internal and external dispatch paths are executable in this release. Assisted and shadow modes produce advisory records. The job list records database activity, not a live Worker heartbeat.</p>
+  <p class="muted">Only explicitly approved execution paths are enabled; missing facts go to review. Assisted and shadow modes produce advisory records. The job list records database activity, not a live Worker heartbeat.</p>
   <div class="controls">
    <mat-form-field><mat-label>Requested mode</mat-label><mat-select [(ngModel)]="mode">@for(m of modes;track m){<mat-option [value]="m">{{m}}</mat-option>}</mat-select></mat-form-field>
    @if(mode==='AUTONOMOUS'){
-    <mat-checkbox [(ngModel)]="internal">Internal dispatch</mat-checkbox><mat-checkbox [(ngModel)]="external">External dispatch</mat-checkbox>
+    <mat-checkbox [(ngModel)]="internal">Internal dispatch</mat-checkbox><mat-checkbox [(ngModel)]="external">External dispatch</mat-checkbox><mat-checkbox [(ngModel)]="hybrid">Hybrid dispatch</mat-checkbox><mat-checkbox [(ngModel)]="routing">Maintenance routing</mat-checkbox><mat-checkbox [(ngModel)]="completion">Completion / rework</mat-checkbox>
     <mat-form-field class="wide"><mat-label>Approved policy reference</mat-label><input matInput [(ngModel)]="approvalReference" maxlength="500"></mat-form-field>
     <mat-form-field><mat-label>Approval expires (local)</mat-label><input matInput type="datetime-local" [(ngModel)]="expiresAt"></mat-form-field>
    }

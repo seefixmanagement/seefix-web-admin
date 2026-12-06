@@ -15,7 +15,7 @@
    <mat-checkbox [(ngModel)]="reviewed">I reviewed the exact matrix and hold institutional authorization to approve it.</mat-checkbox>
    <button mat-flat-button [disabled]="!validApproval()" (click)="approve()">Record approval</button>
    <h3>Operational capability rules</h3>
-   <p class="muted">Exact category, service, and capability matches only. Current skill definitions must match the approved snapshot. Routing execution is enabled separately.</p>
+   <p class="muted">Exact category, service, and capability matches only. Current skill definitions must match the approved snapshot. Routing execution is enabled separately. Exact scope must match the prepared request or be independently verified.</p>
    @for(c of s.capabilities;track c.Id){<div class="row"><strong>{{c.CategoryName}} · {{c.DefectCode}} · {{c.Route}}</strong><p>{{c.RequiredService}} — {{c.RequiredCapability}}</p><p>{{c.ScopeConditions}} · {{c.ScopeReference}}</p><p>{{c.RevokedAt?'Revoked':c.PolicyApprovalId===s.active?.Id?'Current policy version':'Different policy approval'}}</p><button mat-button [disabled]="busy()||!!c.RevokedAt" (click)="revokeCapability(c)">Revoke capability</button></div>}
    @if(s.active){<div class="fields">
     <mat-form-field><mat-label>Existing category</mat-label><mat-select [(ngModel)]="categoryId" (selectionChange)="pickCategory($event.value)">@for(c of s.categories;track c.id){<mat-option [value]="c.id">{{c.name}}</mat-option>}</mat-select></mat-form-field>
@@ -24,8 +24,18 @@
     <mat-form-field class="wide"><mat-label>Approved exact capability</mat-label><input matInput maxlength="1000" [(ngModel)]="requiredCapability"></mat-form-field>
     <mat-form-field><mat-label>Route</mat-label><mat-select [(ngModel)]="route"><mat-option value="INTERNAL">Internal</mat-option><mat-option value="PROCUREMENT">Procurement</mat-option></mat-select></mat-form-field>
     <mat-form-field><mat-label>Institutional scope reference</mat-label><input matInput maxlength="500" [(ngModel)]="scopeReference"></mat-form-field>
-    <mat-form-field class="wide"><mat-label>Approved scope conditions</mat-label><textarea matInput maxlength="2000" [(ngModel)]="scopeConditions"></textarea></mat-form-field>
+    <mat-form-field class="wide"><mat-label>Approved scope conditions</mat-label><textarea matInput maxlength="2000" [(ngModel)]="scopeConditions"></textarea></mat-form-field><mat-form-field class="wide"><mat-label>Exact approved scope (optional; enables exact-match routine routing)</mat-label><textarea matInput maxlength="10000" [(ngModel)]="exactScope"></textarea></mat-form-field>
    </div><button mat-flat-button [disabled]="!validCapability()" (click)="addCapability()">Approve capability</button>}
+   <h3>Completion policies</h3>
+   @for(p of completionRules();track p.Id){<div class="row"><strong>{{p.DefectCode}} · {{p.VerificationMode}}</strong><p>Minimum images {{p.MinimumImages}} · rework {{p.AllowRoutineRework?'allowed':'manual'}} · {{p.RevokedAt?'revoked':'active record'}}</p><button mat-button [disabled]="busy()||!!p.RevokedAt" (click)="revokeCompletion(p)">Revoke completion policy</button></div>}
+   @if(s.active){<div class="fields">
+    <mat-form-field><mat-label>Approved capability</mat-label><mat-select [(ngModel)]="completionCapability">@for(c of s.capabilities;track c.Id){@if(!c.RevokedAt&&c.PolicyApprovalId===s.active.Id){<mat-option [value]="c.Id">{{c.DefectCode}} · {{c.RequiredService}}</mat-option>}}</mat-select></mat-form-field>
+    <mat-form-field><mat-label>Verification mode</mat-label><mat-select [(ngModel)]="verificationMode"><mat-option value="QUALIFIED_SIGNOFF">Qualified sign-off</mat-option><mat-option value="VISUAL_ROUTINE">Routine visual evidence</mat-option></mat-select></mat-form-field>
+    <mat-form-field><mat-label>Minimum completion photos</mat-label><input matInput type="number" min="1" max="5" [(ngModel)]="minimumImages"></mat-form-field>
+    <mat-form-field><mat-label>Approved evidence reference</mat-label><input matInput maxlength="500" [(ngModel)]="completionReference"></mat-form-field>
+    <mat-checkbox [(ngModel)]="allowRework">Authorize automatic routine rework</mat-checkbox>
+   </div><button mat-flat-button [disabled]="!validCompletion()" (click)="addCompletion()">Approve completion policy</button>}
+
   }
  }
 </mat-expansion-panel>

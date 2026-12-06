@@ -1,3 +1,4 @@
+import { V3DecisionComponent } from '@app/shared/components/v3-decision/v3-decision.component';
 import { DatePipe } from '@angular/common';
 import { Component, DestroyRef, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -47,7 +48,7 @@ const DRAFT_FIELDS = [
 
 @Component({
   selector: 'app-report-detail-page',
-  imports: [
+  imports: [V3DecisionComponent,
     DatePipe, RouterLink, ReactiveFormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule,
     MatRadioModule, MatSelectModule, MatProgressBarModule, ReportLocationComponent, ...SHARED_IMPORTS,
   ],

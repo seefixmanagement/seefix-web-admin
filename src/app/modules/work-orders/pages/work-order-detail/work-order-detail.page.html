@@ -239,6 +239,7 @@
         </div>
       </section>
 
+      @if(status()==='COMPLETION_SUBMITTED' && isStaff()){<app-v3-decision [entityId]="id()" phase="COMPLETION" [supervisor]="isSupervisor()" (changed)="data.reload()" />}
       @if(isExternal() && (status()!=='PENDING_ASSIGNMENT'||isSupervisor())){<section class="card"><app-external-dispatch [orderId]="id()" [status]="status() || ''" [supervisor]="isSupervisor()" (changed)="data.reload()" /></section>}
       @if (canAssign()) {
         <section class="card">

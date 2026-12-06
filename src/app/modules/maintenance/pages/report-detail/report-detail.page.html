@@ -124,6 +124,7 @@
         }
       </section>
 
+      @if(canReview()){<app-v3-decision [entityId]="id()" phase="ROUTING" [supervisor]="session.has('ADMIN','MAINTENANCE_SUPERVISOR')" (changed)="data.reload()" />}
       @if (canReview()) {
         <section class="card" id="review">
           <h2>Maintenance Review decision</h2>

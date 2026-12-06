@@ -11,7 +11,7 @@ import { catchError, EMPTY, exhaustMap, firstValueFrom, forkJoin, timer, tap } f
 import { ApiService } from '@app/core/http/api.service';
 import { UiService } from '@app/shared/services/ui.service';
 type Mode='MANUAL'|'SHADOW'|'ASSISTED'|'AUTONOMOUS';
-interface Control {Mode:Mode;InternalDispatchEnabled:boolean;ExternalDispatchEnabled?:boolean;ApprovalReference:string|null;ExpiresAt:string|null;Revision:string;UpdatedAt:string}
+interface Control {Mode:Mode;InternalDispatchEnabled:boolean;ExternalDispatchEnabled?:boolean;HybridDispatchEnabled?:boolean;RoutingEnabled?:boolean;CompletionEnabled?:boolean;ApprovalReference:string|null;ExpiresAt:string|null;Revision:string;UpdatedAt:string}
 interface ControlResponse {control:Control;machineExecutionAvailable:boolean}
 interface Job {Id:string;TaskType:string;EntityId:string;Priority:number;Status:string;Attempts:number;LastReason:string|null;UpdatedAt:string;LeaseUntil:string|null}
 interface Jobs {counts:{Status:string;count:number}[];items:Job[]}
@@ -30,18 +30,18 @@ export class AutomationControlComponent {
  readonly error=signal(false);
  readonly busy=signal(false);
  readonly modes:Mode[]=['MANUAL','SHADOW','ASSISTED','AUTONOMOUS'];
- mode:Mode='SHADOW'; internal=false;external=false; approvalReference=''; expiresAt='';
+ mode:Mode='SHADOW'; internal=false;external=false;hybrid=false;routing=false;completion=false; approvalReference=''; expiresAt='';
  constructor(){
   timer(0,10000).pipe(exhaustMap(()=>this.busy()?EMPTY:this.load().pipe(catchError(()=>{this.error.set(true);return EMPTY;}))),takeUntilDestroyed(this.destroy)).subscribe();
  }
  private load(){return forkJoin({control:this.api.get<ControlResponse>('/api/v3/workflow/control'),jobs:this.api.get<Jobs>('/api/v3/workflow/jobs')}).pipe(tap(r=>{this.current.set(r.control);this.jobs.set(r.jobs);this.error.set(false);}));}
- canSave():boolean{return !this.busy()&&!!this.current()&&!this.error()&&(this.mode!=='AUTONOMOUS'||((this.internal||this.external)&&!!this.current()?.machineExecutionAvailable&&!!this.approvalReference.trim()&&Number.isFinite(Date.parse(this.expiresAt))&&Date.parse(this.expiresAt)>Date.now()));}
+ canSave():boolean{return !this.busy()&&!!this.current()&&!this.error()&&(this.mode!=='AUTONOMOUS'||((this.internal||this.external||this.hybrid||this.routing||this.completion)&&!!this.current()?.machineExecutionAvailable&&!!this.approvalReference.trim()&&Number.isFinite(Date.parse(this.expiresAt))&&Date.parse(this.expiresAt)>Date.now()));}
  async save(pause=false):Promise<void>{
   if(this.busy()||!this.current()||(!pause&&!this.canSave()))return;
   const mode:Mode=pause?'MANUAL':this.mode;
   const enabled=mode==='AUTONOMOUS';
-  const payload={mode,internalDispatchEnabled:enabled&&this.internal,externalDispatchEnabled:enabled&&this.external,...(enabled?{approvalReference:this.approvalReference.trim(),expiresAt:new Date(this.expiresAt).toISOString()}:{} )};
-  const confirmed=await this.ui.confirm({title:pause?'Pause automation?':'Change automation mode?',message:enabled?'Enable selected dispatch paths under the approved institutional policy reference. External assignment requires recorded delivery and acknowledgment before work starts. Routing and closure are not enabled by this release.':'No new autonomous dispatch will be authorized in this mode. Existing assignments are retained.',confirm:pause?'Pause':'Apply',danger:enabled});
+  const payload={mode,internalDispatchEnabled:enabled&&this.internal,externalDispatchEnabled:enabled&&this.external,hybridDispatchEnabled:enabled&&this.hybrid,routingEnabled:enabled&&this.routing,completionEnabled:enabled&&this.completion,...(enabled?{approvalReference:this.approvalReference.trim(),expiresAt:new Date(this.expiresAt).toISOString()}:{} )};
+  const confirmed=await this.ui.confirm({title:pause?'Pause automation?':'Change automation mode?',message:enabled?'Enable only selected paths under the exact approved institutional policy. External assignment requires actual delivery acknowledgment, and safety-critical completion requires independent qualified sign-off.':'No new autonomous dispatch will be authorized in this mode. Existing assignments are retained.',confirm:pause?'Pause':'Apply',danger:enabled});
   if(!confirmed||this.busy())return;
   this.busy.set(true);
   try{const r=await firstValueFrom(this.api.put<ControlResponse>('/api/v3/workflow/control',payload));this.current.set(r);this.approvalReference='';this.expiresAt='';await firstValueFrom(this.load());this.ui.toast('Automation control updated.');}
