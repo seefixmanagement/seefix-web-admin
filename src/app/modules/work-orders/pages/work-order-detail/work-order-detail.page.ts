@@ -20,6 +20,7 @@ import { humanize } from '@app/shared/pipes/humanize.pipe';
 import { UiService } from '@app/shared/services/ui.service';
 import { SHARED_IMPORTS } from '@app/shared/shared.imports';
 import { AssignableUser, COMPLETION_UPLOAD, NEXT_STATUS } from '../../work-orders.models';
+import { DispatchReadinessComponent } from '../../components/dispatch-readiness/dispatch-readiness.component';
 import { DispatchPreview, WorkOrdersService } from '../../work-orders.service';
 
 const { maxFiles: MAX_FILES, maxMb: MAX_MB, maxBytes: MAX_BYTES, types: IMAGE_TYPES } = COMPLETION_UPLOAD;
@@ -52,7 +53,7 @@ interface PlannedVsActual {
 @Component({
   selector: 'app-work-order-detail-page',
   imports: [
-    DatePipe, RouterLink, ReactiveFormsModule, MatButtonModule, MatCheckboxModule, MatExpansionModule,
+    DispatchReadinessComponent, DatePipe, RouterLink, ReactiveFormsModule, MatButtonModule, MatCheckboxModule, MatExpansionModule,
     MatFormFieldModule, MatIconModule, MatInputModule, MatMenuModule, MatSelectModule, ...SHARED_IMPORTS,
   ],
   templateUrl: './work-order-detail.page.html',
