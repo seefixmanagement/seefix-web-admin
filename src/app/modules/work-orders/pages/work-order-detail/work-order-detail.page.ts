@@ -113,9 +113,10 @@ export class WorkOrderDetailPage implements OnDestroy {
     }
     return rows;
   });
+  readonly readOnlyCrew = computed(() => this.data.value()?.accessMode==='READ_ONLY');
   readonly closed = computed(() => ['COMPLETED', 'CANCELLED'].includes(this.status() ?? ''));
   readonly canAssign = computed(() => this.isStaff() && ['PENDING_ASSIGNMENT', 'ASSIGNED'].includes(this.status() ?? ''));
-  readonly nextStatuses = computed(() => NEXT_STATUS[this.status() ?? ''] ?? []);
+  readonly nextStatuses = computed(() => this.readOnlyCrew()?[]:NEXT_STATUS[this.status() ?? ''] ?? []);
   readonly completionPhotos = computed(() =>
     (this.data.value()?.images ?? []).filter((i) => i['ImageType'] === 'COMPLETION').map((i) => i['SecureUrl'] as string),
   );
