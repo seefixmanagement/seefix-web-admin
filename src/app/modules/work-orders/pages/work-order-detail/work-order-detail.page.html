@@ -5,7 +5,7 @@
     <h1>{{ w['WorkOrderNo'] }}</h1>
     <app-status-chip [value]="w['Status']" />
     <span class="muted">{{ w['RouteType'] | humanize }} route</span>
-    @if(readOnlyCrew()){<span class="muted">Reserved crew member · read-only; coordinate with the responsible lead.</span>}
+    @if(readOnlyCrew()){<span class="muted">{{data.value()?.accessMode==='COORDINATE'?'External coordinator · record delivery and acknowledgment before work starts.':'Reserved crew member · read-only; coordinate with the responsible lead.'}}</span>}
     <span style="flex: 1"></span>
     <button mat-stroked-button (click)="data.reload(); completion.reload()" [disabled]="data.loading()"><mat-icon>refresh</mat-icon>Refresh</button>
   </div>
@@ -239,6 +239,7 @@
         </div>
       </section>
 
+      @if(isExternal() && (status()!=='PENDING_ASSIGNMENT'||isSupervisor())){<section class="card"><app-external-dispatch [orderId]="id()" [status]="status() || ''" [supervisor]="isSupervisor()" (changed)="data.reload()" /></section>}
       @if (canAssign()) {
         <section class="card">
           <header>
