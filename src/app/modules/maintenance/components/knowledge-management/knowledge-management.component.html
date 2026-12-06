@@ -1,0 +1,42 @@
+<mat-expansion-panel>
+ <mat-expansion-panel-header><mat-panel-title>Maintenance knowledge references</mat-panel-title></mat-expansion-panel-header>
+ <p class="muted">Advisory sources only. Neither document text nor a historical case authorizes a repair, worker qualification, stock availability or automatic closure.</p>
+ <div class="fields"><mat-form-field><mat-label>Search technical knowledge</mat-label><input matInput maxlength="300" [(ngModel)]="term" (keyup.enter)="search()"></mat-form-field></div>
+ <button mat-stroked-button [disabled]="busy()||!term.trim()" (click)="search()">Search</button>
+ @if(result();as r){
+  @if(!r.available){<p>Knowledge migration not installed.</p>}
+  @else{<div class="results">
+   @for(d of r.documents;track d.id+':'+d.ordinal){<div class="entry"><strong>{{d.title}}</strong><p>{{d.excerpt}}</p><small>{{d.publisher}} · {{d.version}} · {{d.rightsReference}}</small> @if(d.sourceUrl){<p><a [href]="d.sourceUrl" target="_blank" rel="noopener noreferrer">Source reference</a></p>}</div>}
+   @for(h of r.history;track h.id){<div class="entry"><strong>Verified historical reference · {{h.category}} · {{h.route}}</strong><p>{{h.excerpt}}</p></div>}
+   @if(!r.documents.length&&!r.history.length){<p>No matching references.</p>}
+  </div>}
+ }
+ @if(manage()){
+ <h3>Knowledge administration</h3><button mat-stroked-button [disabled]="busy()" (click)="refresh()">Load records</button>
+ @if(state();as s){@if(s.available){
+  <button mat-stroked-button [disabled]="busy()" (click)="seed()">Import public reference summaries</button>
+  <h4>Documents</h4>
+  @for(d of s.documents;track d.id){<div class="entry">{{d.Title}} · {{d.Version}} @if(d.RevokedAt){ · Revoked }<button mat-button [disabled]="busy()||!!d.RevokedAt" (click)="revoke('DOCUMENT',d.id)">Revoke</button></div>}
+  <div class="fields">
+   <mat-form-field><mat-label>Source identifier</mat-label><input matInput maxlength="150" [(ngModel)]="sourceKey"></mat-form-field>
+   <mat-form-field><mat-label>Version</mat-label><input matInput maxlength="150" [(ngModel)]="version"></mat-form-field>
+   <mat-form-field><mat-label>Title</mat-label><input matInput maxlength="300" [(ngModel)]="title"></mat-form-field>
+   <mat-form-field><mat-label>Publisher</mat-label><input matInput maxlength="300" [(ngModel)]="publisher"></mat-form-field>
+   <mat-form-field class="wide"><mat-label>HTTPS source reference</mat-label><input matInput maxlength="1000" [(ngModel)]="sourceUrl"></mat-form-field>
+   <mat-form-field class="wide"><mat-label>Reuse rights / permission reference</mat-label><input matInput maxlength="1000" [(ngModel)]="rights"></mat-form-field>
+   <mat-form-field><mat-label>Content type</mat-label><mat-select [(ngModel)]="kind"><mat-option value="PUBLIC_SUMMARY">Original public summary</mat-option><mat-option value="AUTHORIZED_DOCUMENT">Authorized extracted text</mat-option></mat-select></mat-form-field>
+   <mat-form-field class="wide"><mat-label>Reference text</mat-label><textarea matInput rows="5" [maxlength]="kind==='PUBLIC_SUMMARY'?2000:60000" [(ngModel)]="body"></textarea></mat-form-field>
+  </div>
+  <mat-checkbox [(ngModel)]="confirmRights">Confirm lawful reuse</mat-checkbox><mat-checkbox [(ngModel)]="noPersonal">Confirm no personal data</mat-checkbox>
+  <button mat-flat-button [disabled]="!canIngest()" (click)="ingest()">Save advisory document</button>
+  <h4>Verified historical references</h4>
+  @for(h of s.history;track h.id){<div class="entry">{{h.Category}} · {{h.Summary}} @if(h.RevokedAt){ · Revoked }<button mat-button [disabled]="busy()||!!h.RevokedAt" (click)="revoke('HISTORY',h.id)">Revoke</button></div>}
+  <div class="fields"><mat-form-field><mat-label>Completed work candidate</mat-label><mat-select [(ngModel)]="selected">@for(c of s.candidates;track c.id){<mat-option [value]="c.id">{{c.reference}} · {{c.category}}</mat-option>}</mat-select></mat-form-field>
+  <mat-form-field class="wide"><mat-label>Deidentified verified summary</mat-label><textarea matInput maxlength="1600" [(ngModel)]="summary"></textarea></mat-form-field>
+  <mat-form-field class="wide"><mat-label>Independent verification reference</mat-label><input matInput maxlength="500" [(ngModel)]="evidence"></mat-form-field></div>
+  <mat-checkbox [(ngModel)]="verified">Independently verified actual outcome (not AI judgment alone)</mat-checkbox>
+  <mat-checkbox [(ngModel)]="historicalNoPersonal">Confirm no personal data</mat-checkbox>
+  <button mat-flat-button [disabled]="busy()||!selected||!summary.trim()||!evidence.trim()||!verified||!historicalNoPersonal" (click)="record()">Record historical reference</button>
+ }@else{<p>Final database migration required.</p>}}
+ }
+</mat-expansion-panel>
