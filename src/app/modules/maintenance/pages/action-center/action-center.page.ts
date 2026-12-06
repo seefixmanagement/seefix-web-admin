@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, inject } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { catchError, exhaustMap, map, of, timer } from 'rxjs';
 import { MatButtonModule } from '@angular/material/button';
@@ -15,7 +15,7 @@ import { useDataset } from '@app/core/data/dataset.store';
 import { DataTableComponent } from '@app/shared/components/data-table/data-table.component';
 import { SHARED_IMPORTS } from '@app/shared/shared.imports';
 import { entityLink } from '@app/shared/utils/entity-link';
-import { ActionItem } from '../../maintenance.models';
+import { ActionItem, actionKey, exceptionRows } from '../../maintenance.models';
 import { ACTION_CENTER, MaintenanceService, ShadowActivity } from '../../maintenance.service';
 
 /** Default order is the API's business ranking (priority, then age). */
@@ -37,6 +37,13 @@ export class ActionCenterPage {
   ), { initialValue: { activity: null, error: false } });
   readonly columns = ['priority', 'ref', 'action', 'role', 'created'];
   readonly data = useDataset(ACTION_CENTER);
+  readonly exceptionsOnly=signal(false);
+  readonly exceptions=toSignal(timer(0,10000).pipe(exhaustMap(()=>this.maintenance.actionExceptions().pipe(
+    map(r=>r.available?r.items:null),catchError(()=>of(null))
+  ))),{initialValue:null});
+  readonly visibleRows=computed(()=>exceptionRows(this.data.rows(),this.exceptions(),this.exceptionsOnly()));
+  readonly exceptionMap=computed(()=>new Map((this.exceptions()??[]).map(a=>[actionKey(a),a])));
+  exception(a:ActionItem){return this.exceptionMap().get(actionKey(a));}
   readonly sortBy = {
     priority: (a: ActionItem) => a.PriorityScore,
     ref: (a: ActionItem) => a.ReferenceNo,
