@@ -8,6 +8,7 @@ import { MatSortModule } from '@angular/material/sort';
 import { MatTableModule } from '@angular/material/table';
 import { Router } from '@angular/router';
 import { SessionService } from '@app/core/auth/session.service';
+import { KnowledgeManagementComponent } from '../../components/knowledge-management/knowledge-management.component';
 import { PolicyManagementComponent } from '../../components/policy-management/policy-management.component';
 import { AutomationControlComponent } from '../../components/automation-control/automation-control.component';
 import { useDataset } from '@app/core/data/dataset.store';
@@ -20,7 +21,7 @@ import { ACTION_CENTER, MaintenanceService, ShadowActivity } from '../../mainten
 /** Default order is the API's business ranking (priority, then age). */
 @Component({
   selector: 'app-action-center-page',
-  imports: [PolicyManagementComponent, AutomationControlComponent, DatePipe, DataTableComponent, MatButtonModule, MatIconModule, MatSortModule, MatTableModule, ...SHARED_IMPORTS],
+  imports: [KnowledgeManagementComponent, PolicyManagementComponent, AutomationControlComponent, DatePipe, DataTableComponent, MatButtonModule, MatIconModule, MatSortModule, MatTableModule, ...SHARED_IMPORTS],
   templateUrl: './action-center.page.html',
   styleUrl: './action-center.page.scss',
 })
