@@ -1,0 +1,71 @@
+import { DatePipe } from '@angular/common';
+import { Component, inject, signal, computed } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
+import { MatButtonModule } from '@angular/material/button';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
+import { ApiService } from '@app/core/http/api.service';
+import { User } from '@app/core/models/user.model';
+import { firstValueFrom } from 'rxjs';
+
+interface Skill { id: string; name: string; isActive: boolean; }
+interface Qualification { SkillId: string; Proficiency: number; EvidenceReference: string; ExpiresAt: string; RevokedAt: string|null; }
+interface Availability { Id: string; AvailableFrom: string; AvailableUntil: string; RevokedAt: string|null; }
+interface Operations { qualifications: Qualification[]; availability: Availability[]; }
+
+@Component({
+ selector:'app-worker-operations-dialog',
+ imports:[DatePipe,FormsModule,MatDialogModule,MatButtonModule,MatFormFieldModule,MatInputModule,MatSelectModule],
+ templateUrl:'./worker-operations-dialog.component.html',
+ styles:[`:host{display:block} .fields{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr))} .entry{display:flex;align-items:center;justify-content:space-between;gap:12px;border-top:1px solid var(--mat-sys-outline-variant,#ddd);padding:8px 0} .wide{grid-column:1/-1} .error{color:var(--mat-sys-error,#b3261e)} .muted{opacity:.75}`],
+})
+export class WorkerOperationsDialogComponent {
+ readonly user=inject<User>(MAT_DIALOG_DATA);
+ private readonly api=inject(ApiService);
+ private readonly root='/api/v3/operations/workers/'+this.user.id;
+ readonly busy=signal(false);
+ readonly error=signal('');
+ readonly loaded=signal(false);
+ readonly skills=signal<Skill[]>([]);
+ readonly data=signal<Operations>({qualifications:[],availability:[]});
+ readonly activeSkills=computed(()=>this.skills().filter(s=>s.isActive));
+ skillId=''; proficiency=3; evidence=''; expiry=''; from=''; until='';
+ constructor(){void this.refresh();}
+ private async fetch():Promise<void>{
+  const [data,skills]=await Promise.all([firstValueFrom(this.api.get<Operations>(this.root)),firstValueFrom(this.api.get<{items:Skill[]}>('/api/admin/knowledge/skills'))]);
+  this.data.set(data);this.skills.set(skills.items);this.loaded.set(true);
+ }
+ private async run(action:()=>Promise<unknown>):Promise<void>{
+  if(this.busy())return;
+  this.busy.set(true);this.error.set('');
+  try{await action();}catch(e){this.error.set(e instanceof Error?e.message:String((e as {message?:string})?.message||'Operation failed. Refresh and retry.'));}
+  finally{this.busy.set(false);}
+ }
+ refresh():Promise<void>{return this.run(()=>this.fetch());}
+ skillName(id:string):string{return this.skills().find(s=>s.id===id)?.name??id;}
+ validDate(value:string):boolean{return !!value&&Number.isFinite(Date.parse(value));}
+ qualificationValid():boolean{return this.activeSkills().some(s=>s.id===this.skillId)&&Number.isInteger(this.proficiency)&&this.proficiency>=1&&this.proficiency<=5&&!!this.evidence.trim()&&this.evidence.trim().length<=500&&this.validDate(this.expiry)&&Date.parse(this.expiry)>Date.now();}
+ availabilityValid():boolean{return this.validDate(this.from)&&this.validDate(this.until)&&Date.parse(this.until)>Math.max(Date.parse(this.from),Date.now())&&Date.parse(this.until)-Date.parse(this.from)<=31*86400000;}
+ edit(q:Qualification):void{
+  this.skillId=q.SkillId;this.proficiency=q.Proficiency;this.evidence=q.EvidenceReference;
+  const d=new Date(q.ExpiresAt);this.expiry=new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);
+ }
+ saveQualification():Promise<void>{return this.run(async()=>{
+  if(!this.qualificationValid())return;
+  await firstValueFrom(this.api.put(this.root+'/qualifications/'+this.skillId,{proficiency:this.proficiency,evidenceReference:this.evidence.trim(),expiresAt:new Date(this.expiry).toISOString()}));
+  await this.fetch();this.skillId='';this.evidence='';this.expiry='';
+ });}
+ revokeQualification(q:Qualification):Promise<void>{return this.run(async()=>{
+  await firstValueFrom(this.api.put(this.root+'/qualifications/'+q.SkillId,{revoked:true}));await this.fetch();
+ });}
+ addAvailability():Promise<void>{return this.run(async()=>{
+  if(!this.availabilityValid())return;
+  await firstValueFrom(this.api.post(this.root+'/availability',{availableFrom:new Date(this.from).toISOString(),availableUntil:new Date(this.until).toISOString()}));
+  await this.fetch();this.from='';this.until='';
+ });}
+ revokeAvailability(a:Availability):Promise<void>{return this.run(async()=>{
+  await firstValueFrom(this.api.delete(this.root+'/availability/'+a.Id));await this.fetch();
+ });}
+}
