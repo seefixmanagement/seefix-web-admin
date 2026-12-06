@@ -38,13 +38,20 @@
   }
 </section>
 
+<div class="actions" aria-label="Manual task filter">
+  <button mat-stroked-button [attr.aria-pressed]="!exceptionsOnly()" (click)="exceptionsOnly.set(false)">All open tasks</button>
+  <button mat-stroked-button [attr.aria-pressed]="exceptionsOnly()" [disabled]="exceptions()===null" (click)="exceptionsOnly.set(true)">Automation exceptions ({{exceptionMap().size}})</button>
+</div>
+@if(exceptions()===null){<p>Exception records unavailable or loading; showing all manual tasks.</p>}
+@else if(exceptionsOnly()){<p>Current workflow exceptions only. Select All open tasks for manual approvals, safety and other work.</p>}
 <app-data-table
+  [rows]="visibleRows()"
   [dataset]="data"
   [columns]="columns"
   [sortBy]="sortBy"
   [searchText]="searchText"
   searchPlaceholder="Reference, action, summary"
-  emptyText="No open action items"
+  [emptyText]="exceptionsOnly() && exceptions()!==null ? 'No current automation exceptions' : 'No open action items'"
   icon="task_alt"
   (rowClick)="open($event)"
 >
@@ -60,7 +67,7 @@
   </ng-container>
   <ng-container matColumnDef="action">
     <th mat-header-cell *matHeaderCellDef mat-sort-header>Action</th>
-    <td mat-cell *matCellDef="let a">{{ a.ActionType | humanize }}<span class="sub">{{ a.Summary }}</span></td>
+    <td mat-cell *matCellDef="let a">{{ a.ActionType | humanize }}<span class="sub">{{ a.Summary }}</span>@if(exception(a);as e){<span class="sub">{{e.Status | humanize}} · {{e.LastReason}}</span>}</td>
   </ng-container>
   <ng-container matColumnDef="role">
     <th mat-header-cell *matHeaderCellDef mat-sort-header>Assigned role</th>
