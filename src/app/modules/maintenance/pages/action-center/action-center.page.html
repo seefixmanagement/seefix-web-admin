@@ -10,6 +10,7 @@
 
 @if(session.has('ADMIN','MAINTENANCE_SUPERVISOR')){<app-automation-control /><app-policy-management />}
 
+<app-knowledge-management [manage]="session.has('ADMIN','MAINTENANCE_SUPERVISOR')" />
 <section class="shadow-panel" aria-label="Automation shadow activity">
   <h2>Advisory policy history</h2>
   <p>Historical draft policy evaluations. Actual execution status is recorded separately in the durable queue.</p>
