@@ -19,7 +19,7 @@
       <mat-form-field class="wide"><mat-label>Expires (local time)</mat-label><input matInput type="datetime-local" [(ngModel)]="expiry"></mat-form-field>
     </div>
     <button mat-flat-button (click)="saveQualification()" [disabled]="busy() || !qualificationValid()">Save qualification</button>
-    <h3>Availability windows</h3>
+    <h3>Approved shifts / availability windows</h3>
     @for(a of data().availability;track a.Id){
       <div class="entry"><span>{{ a.AvailableFrom | date:'medium' }} – {{ a.AvailableUntil | date:'medium' }} @if(a.RevokedAt){ · Revoked }</span><button mat-button (click)="revokeAvailability(a)" [disabled]="busy() || !!a.RevokedAt">Revoke</button></div>
     }@empty{<p>No availability windows recorded.</p>}
@@ -28,6 +28,19 @@
       <mat-form-field><mat-label>Available until (local time)</mat-label><input matInput type="datetime-local" [(ngModel)]="until"></mat-form-field>
     </div>
     <button mat-flat-button (click)="addAvailability()" [disabled]="busy() || !availabilityValid()">Add availability</button>
+    <h3>Approved leave / unavailable periods</h3>
+    <p class="muted">Leave overrides overlapping approved shifts. Existing assignments are not automatically cancelled.</p>
+    @if(data().leaveSchemaReady){
+      @for(l of data().leave ?? [];track l.Id){
+        <div class="entry"><div>{{ l.LeaveFrom | date:'medium' }} – {{ l.LeaveUntil | date:'medium' }}<br>{{ l.EvidenceReference }} @if(l.RevokedAt){ · Revoked }</div><button mat-button (click)="revokeLeave(l)" [disabled]="busy() || !!l.RevokedAt">Revoke</button></div>
+      }@empty{<p>No leave windows recorded.</p>}
+      <div class="fields">
+        <mat-form-field><mat-label>Leave from (local time)</mat-label><input matInput type="datetime-local" [(ngModel)]="leaveFrom"></mat-form-field>
+        <mat-form-field><mat-label>Leave until (local time)</mat-label><input matInput type="datetime-local" [(ngModel)]="leaveUntil"></mat-form-field>
+        <mat-form-field class="wide"><mat-label>Approval reference</mat-label><input matInput maxlength="500" [(ngModel)]="leaveEvidence"></mat-form-field>
+      </div>
+      <button mat-flat-button (click)="addLeave()" [disabled]="busy() || !leaveValid()">Record approved leave</button>
+    }@else{<p>Leave management is available after the consolidated V3 migration.</p>}
   }@else if(busy()){<p>Loading records…</p>}
 </mat-dialog-content>
 <mat-dialog-actions align="end"><button mat-button mat-dialog-close [disabled]="busy()">Close</button></mat-dialog-actions>
