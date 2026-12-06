@@ -13,7 +13,8 @@ import { firstValueFrom } from 'rxjs';
 interface Skill { id: string; name: string; isActive: boolean; }
 interface Qualification { SkillId: string; Proficiency: number; EvidenceReference: string; ExpiresAt: string; RevokedAt: string|null; }
 interface Availability { Id: string; AvailableFrom: string; AvailableUntil: string; RevokedAt: string|null; }
-interface Operations { qualifications: Qualification[]; availability: Availability[]; }
+interface Leave { Id: string; LeaveFrom: string; LeaveUntil: string; EvidenceReference: string; RevokedAt: string|null; }
+interface Operations { qualifications: Qualification[]; availability: Availability[]; leave?: Leave[]; leaveSchemaReady?: boolean; }
 
 @Component({
  selector:'app-worker-operations-dialog',
@@ -32,6 +33,7 @@ export class WorkerOperationsDialogComponent {
  readonly data=signal<Operations>({qualifications:[],availability:[]});
  readonly activeSkills=computed(()=>this.skills().filter(s=>s.isActive));
  skillId=''; proficiency=3; evidence=''; expiry=''; from=''; until='';
+ leaveFrom='';leaveUntil='';leaveEvidence='';
  constructor(){void this.refresh();}
  private async fetch():Promise<void>{
   const [data,skills]=await Promise.all([firstValueFrom(this.api.get<Operations>(this.root)),firstValueFrom(this.api.get<{items:Skill[]}>('/api/admin/knowledge/skills'))]);
@@ -65,6 +67,13 @@ export class WorkerOperationsDialogComponent {
   await firstValueFrom(this.api.post(this.root+'/availability',{availableFrom:new Date(this.from).toISOString(),availableUntil:new Date(this.until).toISOString()}));
   await this.fetch();this.from='';this.until='';
  });}
+ leaveValid():boolean{return this.validDate(this.leaveFrom)&&this.validDate(this.leaveUntil)&&Date.parse(this.leaveUntil)>Math.max(Date.parse(this.leaveFrom),Date.now())&&Date.parse(this.leaveUntil)-Date.parse(this.leaveFrom)<=366*86400000&&!!this.leaveEvidence.trim()&&this.leaveEvidence.trim().length<=500;}
+ addLeave():Promise<void>{return this.run(async()=>{
+  if(!this.leaveValid()||!this.data().leaveSchemaReady)return;
+  await firstValueFrom(this.api.post(this.root+'/leave',{leaveFrom:new Date(this.leaveFrom).toISOString(),leaveUntil:new Date(this.leaveUntil).toISOString(),evidenceReference:this.leaveEvidence.trim()}));
+  await this.fetch();this.leaveFrom='';this.leaveUntil='';this.leaveEvidence='';
+ });}
+ revokeLeave(l:Leave):Promise<void>{return this.run(async()=>{await firstValueFrom(this.api.delete(this.root+'/leave/'+l.Id));await this.fetch();});}
  revokeAvailability(a:Availability):Promise<void>{return this.run(async()=>{
   await firstValueFrom(this.api.delete(this.root+'/availability/'+a.Id));await this.fetch();
  });}
