@@ -209,9 +209,13 @@ export class WorkOrderDetailPage implements OnDestroy {
     const v = this.assignForm.getRawValue();
     if (this.assignForm.invalid) return this.assignForm.markAllAsTouched();
     if (!v.responsibleLeadUserId && !v.responsibleLeadName?.trim()) return this.ui.toast('Pick a responsible lead or enter a lead name.');
+    const automated = this.status() === 'ASSIGNED' && this.wo()?.['AssignedBy'] === 'f3000000-0000-4000-8000-000000000001';
+    if(automated && !this.isSupervisor()) return this.ui.toast('Only a Maintenance Supervisor or Admin may override an automated crew.');
+    if(automated && (v.reason?.trim().length ?? 0)<3) return this.ui.toast('Enter a reason for overriding the automated crew.');
+    const assignedAt = this.wo()?.['AssignedAt'];
     const ok = await this.ui.confirm({
       title: this.status() === 'ASSIGNED' ? 'Reassign work order?' : 'Dispatch work order?',
-      message: `${this.wo()?.['WorkOrderNo']} will be assigned to ${v.assignedPartyName} (lead: ${v.responsibleLeadName || 'selected user'}).`,
+      message: `${this.wo()?.['WorkOrderNo']} will be assigned to ${v.assignedPartyName} (lead: ${v.responsibleLeadName || 'selected user'}).${automated?' The previous automated crew and its reservations will be released; this is an audited manual override.':''}`,
       confirm: 'Assign',
     });
     if (!ok) return;
@@ -224,6 +228,7 @@ export class WorkOrderDetailPage implements OnDestroy {
           responsibleLeadContact: v.responsibleLeadContact || null,
           responsibleLeadEmail: v.responsibleLeadEmail || null,
           reason: v.reason || undefined,
+          ...(automated ? {overrideAutomation:true,expectedAssignedAt:String(assignedAt)} : {}),
         }),
       'Work order assigned.',
       () => {
