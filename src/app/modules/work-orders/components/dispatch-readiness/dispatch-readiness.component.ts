@@ -31,7 +31,7 @@ export class DispatchReadinessComponent implements OnInit {
  materials=false;equipment=false;access=false;authorization=false;reference='';expiry='';
  department:string|null=null;editPlan=false;start='';hours:number|null=null;crew:number|null=null;
  ngOnInit(){void this.refresh();}
- private endpoint(){return '/api/v3/operations/work-orders/'+this.orderId()+'/readiness';}
+ private endpoint(){return '/api/automation/operations/work-orders/'+this.orderId()+'/readiness';}
  private local(value:string|null|undefined){if(!value)return '';const d=new Date(value);return Number.isFinite(d.getTime())?new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16):'';}
  private async load(){
   const state=await firstValueFrom(this.api.get<State>(this.endpoint()));

@@ -33,10 +33,10 @@ export class AutomationControlComponent {
  readonly evidence=signal<Evidence[]>([]);readonly evidenceAvailable=signal(false);readonly evidenceError=signal(false);
  exceptionsOnly=false;selectedEvidence='';disposition='REPLACE_REQUIRED';evidenceReference='';
  visibleJobs(){return (this.jobs()?.items??[]).filter(j=>!this.exceptionsOnly||['HUMAN_REVIEW_REQUIRED','WAITING_DEPENDENCY','FAILED','RETRY_SCHEDULED'].includes(j.Status));}
- async refreshEvidence(){try{const r=await firstValueFrom(this.api.get<{available:boolean;items:Evidence[]}>('/api/v3/workflow/evidence-reviews'));this.evidenceAvailable.set(r.available);this.evidence.set(r.items);this.evidenceError.set(false);}catch{this.evidenceError.set(true);}}
+ async refreshEvidence(){try{const r=await firstValueFrom(this.api.get<{available:boolean;items:Evidence[]}>('/api/automation/workflow/evidence-reviews'));this.evidenceAvailable.set(r.available);this.evidence.set(r.items);this.evidenceError.set(false);}catch{this.evidenceError.set(true);}}
  async reviewEvidence(){if(!this.selectedEvidence||!this.evidenceReference.trim()||this.busy())return;
   if(!await this.ui.confirm({title:'Record evidence review?',message:'This records a disposition only. A non-pass verdict cannot be overridden to PASS.',confirm:'Record'}))return;
-  this.busy.set(true);try{await firstValueFrom(this.api.post('/api/v3/workflow/evidence-reviews/'+this.selectedEvidence,{disposition:this.disposition,evidenceReference:this.evidenceReference.trim()}));this.evidenceReference='';await this.refreshEvidence();this.ui.toast('Evidence review recorded.');}catch(e){this.ui.error(e);}finally{this.busy.set(false);}
+  this.busy.set(true);try{await firstValueFrom(this.api.post('/api/automation/workflow/evidence-reviews/'+this.selectedEvidence,{disposition:this.disposition,evidenceReference:this.evidenceReference.trim()}));this.evidenceReference='';await this.refreshEvidence();this.ui.toast('Evidence review recorded.');}catch(e){this.ui.error(e);}finally{this.busy.set(false);}
  }
  readonly error=signal(false);
  readonly busy=signal(false);
@@ -46,7 +46,7 @@ export class AutomationControlComponent {
   void this.refreshEvidence();
   timer(0,10000).pipe(exhaustMap(()=>this.busy()?EMPTY:this.load().pipe(catchError(()=>{this.error.set(true);return EMPTY;}))),takeUntilDestroyed(this.destroy)).subscribe();
  }
- private load(){return forkJoin({control:this.api.get<ControlResponse>('/api/v3/workflow/control'),jobs:this.api.get<Jobs>('/api/v3/workflow/jobs')}).pipe(tap(r=>{this.current.set(r.control);this.jobs.set(r.jobs);this.error.set(false);}));}
+ private load(){return forkJoin({control:this.api.get<ControlResponse>('/api/automation/workflow/control'),jobs:this.api.get<Jobs>('/api/automation/workflow/jobs')}).pipe(tap(r=>{this.current.set(r.control);this.jobs.set(r.jobs);this.error.set(false);}));}
  canSave():boolean{return !this.busy()&&!!this.current()&&!this.error()&&(this.mode!=='AUTONOMOUS'||((this.internal||this.external||this.hybrid||this.routing||this.completion)&&!!this.current()?.machineExecutionAvailable&&!!this.approvalReference.trim()&&Number.isFinite(Date.parse(this.expiresAt))&&Date.parse(this.expiresAt)>Date.now()));}
  async save(pause=false):Promise<void>{
   if(this.busy()||!this.current()||(!pause&&!this.canSave()))return;
@@ -56,7 +56,7 @@ export class AutomationControlComponent {
   const confirmed=await this.ui.confirm({title:pause?'Pause automation?':'Change automation mode?',message:enabled?'Enable only selected paths under the exact approved institutional policy. External assignment requires actual delivery acknowledgment, and safety-critical completion requires independent qualified sign-off.':'No new autonomous dispatch will be authorized in this mode. Existing assignments are retained.',confirm:pause?'Pause':'Apply',danger:enabled});
   if(!confirmed||this.busy())return;
   this.busy.set(true);
-  try{const r=await firstValueFrom(this.api.put<ControlResponse>('/api/v3/workflow/control',payload));this.current.set(r);this.approvalReference='';this.expiresAt='';await firstValueFrom(this.load());this.ui.toast('Automation control updated.');}
+  try{const r=await firstValueFrom(this.api.put<ControlResponse>('/api/automation/workflow/control',payload));this.current.set(r);this.approvalReference='';this.expiresAt='';await firstValueFrom(this.load());this.ui.toast('Automation control updated.');}
   catch(e){this.ui.error(e);}finally{this.busy.set(false);}
  }
 }

@@ -25,7 +25,7 @@ interface Operations { qualifications: Qualification[]; availability: Availabili
 export class WorkerOperationsDialogComponent {
  readonly user=inject<User>(MAT_DIALOG_DATA);
  private readonly api=inject(ApiService);
- private readonly root='/api/v3/operations/workers/'+this.user.id;
+ private readonly root='/api/automation/operations/workers/'+this.user.id;
  readonly busy=signal(false);
  readonly error=signal('');
  readonly loaded=signal(false);

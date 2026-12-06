@@ -18,7 +18,7 @@ export class MaintenanceDecisionComponent implements OnInit{
  readonly state=signal<State|null>(null);readonly busy=signal(false);readonly error=signal(false);
  kind='SCOPE_CONFIRMED';target='';inspector='';outcome='ACCEPTABLE';reference='';expires='';confirmed=false;
  ngOnInit(){void this.refresh();}
- private endpoint(){return '/api/v3/decisions/'+(this.phase()==='ROUTING'?'reports/':'work-orders/')+this.entityId();}
+ private endpoint(){return '/api/automation/decisions/'+(this.phase()==='ROUTING'?'reports/':'work-orders/')+this.entityId();}
  facts(){return Object.entries(this.state()?.proposal.facts??{});}
  async refresh(){if(this.busy())return;this.busy.set(true);try{this.state.set(await firstValueFrom(this.api.get<State>(this.endpoint())));this.error.set(false);}catch{this.error.set(true);}finally{this.busy.set(false);}}
  valid(){return !this.busy()&&!this.error()&&!!this.state()?.proposal.sourceRevision&&this.confirmed&&!!this.reference.trim()&&this.reference.trim().length<=500&&Date.parse(this.expires)>Date.now()&&(this.phase()==='ROUTING'?(this.kind!=='DUPLICATE_VERIFIED'||!!this.target.trim()):!!this.inspector);}

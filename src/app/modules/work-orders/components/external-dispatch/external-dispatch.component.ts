@@ -21,7 +21,7 @@ export class ExternalDispatchComponent implements OnInit {
  readonly busy=signal(false);readonly error=signal(false);readonly setup=signal<Setup|null>(null);readonly delivery=signal<Delivery|null>(null);readonly canRecord=signal(false);
  coordinator='';channel='DIRECT_COORDINATION';reference='';expiry='';deliveryReference='';
  ngOnInit(){void this.refresh();}
- private setupUrl(){return '/api/v3/operations/work-orders/'+this.orderId()+'/external-coordination';}
+ private setupUrl(){return '/api/automation/operations/work-orders/'+this.orderId()+'/external-coordination';}
  private deliveryUrl(){return '/api/work-orders/'+this.orderId()+'/external-delivery';}
  private async load(){
   this.error.set(false);this.setup.set(null);this.delivery.set(null);this.hybrid.set(null);

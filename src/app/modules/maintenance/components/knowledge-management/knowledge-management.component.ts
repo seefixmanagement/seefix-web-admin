@@ -18,7 +18,7 @@ interface Managed {available:boolean;documents:{id:string;Title:string;Publisher
 @Component({selector:'app-knowledge-management',imports:[FormsModule,MatButtonModule,MatCheckboxModule,MatExpansionModule,MatFormFieldModule,MatInputModule,MatSelectModule],templateUrl:'./knowledge-management.component.html',styles:[`:host{display:block;margin-bottom:1rem}.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px}.wide{grid-column:1/-1}.entry{border-top:1px solid var(--mat-sys-outline-variant,#ccc);padding:.75rem 0;overflow-wrap:anywhere}.muted{opacity:.75}.results{max-height:360px;overflow:auto}`]})
 export class KnowledgeManagementComponent{
  readonly manage=input(false);private readonly api=inject(ApiService);private readonly ui=inject(UiService);
- private readonly root='/api/v3/knowledge';
+ private readonly root='/api/automation/knowledge';
  readonly busy=signal(false);readonly result=signal<Search|null>(null);readonly catalog=signal<Catalog|null>(null);readonly state=signal<Managed|null>(null);
  term='';sourceKey='';version='';title='';publisher='';sourceUrl='';rights='';body='';kind='PUBLIC_SUMMARY';confirmRights=false;noPersonal=false;
  selected='';summary='';evidence='';verified=false;historicalNoPersonal=false;

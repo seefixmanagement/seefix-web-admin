@@ -19,13 +19,13 @@ interface State {available:boolean;draft:{version:string;status:string;rules:Rul
 @Component({selector:'app-policy-management',imports:[DatePipe,JsonPipe,FormsModule,MatButtonModule,MatCheckboxModule,MatExpansionModule,MatFormFieldModule,MatInputModule,MatSelectModule],templateUrl:'./policy-management.component.html',styles:[`:host{display:block;margin-bottom:1rem}.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}.wide{grid-column:1/-1}.row{border-top:1px solid var(--mat-sys-outline-variant,#ccc);padding:12px 0;overflow-wrap:anywhere}.rules{max-height:350px;overflow:auto}pre{white-space:pre-wrap;font-size:.85rem}.muted{opacity:.75}`]})
 export class PolicyManagementComponent implements OnInit {
  private readonly api=inject(ApiService);private readonly ui=inject(UiService);
- private readonly url='/api/v3/policies';
+ private readonly url='/api/automation/policies';
  readonly state=signal<State|null>(null);readonly busy=signal(false);readonly error=signal(false);
  reference='';expiry='';reviewed=false;
  categoryId='';defectCode='';requiredService='';requiredCapability='';route='INTERNAL';scopeReference='';scopeConditions='';exactScope='';
  readonly completionRules=signal<CompletionRule[]>([]);completionCapability='';verificationMode='QUALIFIED_SIGNOFF';minimumImages=1;allowRework=false;completionReference='';
  ngOnInit(){void this.refresh();}
- private async load(){this.state.set(await firstValueFrom(this.api.get<State>(this.url)));if(this.state()?.available){const c=await firstValueFrom(this.api.get<{items:CompletionRule[]}>('/api/v3/decisions/completion-policies'));this.completionRules.set(c.items);}this.error.set(false);}
+ private async load(){this.state.set(await firstValueFrom(this.api.get<State>(this.url)));if(this.state()?.available){const c=await firstValueFrom(this.api.get<{items:CompletionRule[]}>('/api/automation/decisions/completion-policies'));this.completionRules.set(c.items);}this.error.set(false);}
  async refresh(){if(this.busy())return;this.busy.set(true);try{await this.load();}catch{this.error.set(true);}finally{this.busy.set(false);}}
  private async mutate(title:string,message:string,action:()=>Promise<unknown>){
   if(this.busy())return;
@@ -40,7 +40,7 @@ export class PolicyManagementComponent implements OnInit {
  validCapability(){return !this.busy()&&!!this.state()?.active&&!!this.categoryId&&[this.defectCode,this.requiredService,this.requiredCapability,this.scopeReference,this.scopeConditions].every(v=>!!v.trim());}
  addCapability(){if(!this.validCapability())return;const body={categoryId:this.categoryId,defectCode:this.defectCode.trim(),requiredService:this.requiredService.trim(),requiredCapability:this.requiredCapability.trim(),route:this.route,scopeReference:this.scopeReference.trim(),scopeConditions:this.scopeConditions.trim(),exactScopeOfWork:this.exactScope.trim()||null};return this.mutate('Approve operational capability?','Use actual UCLM-authorized service scope and current category skill definitions. No fictional capability or material availability is assumed.',()=>firstValueFrom(this.api.post(this.url+'/capabilities',body)));}
  validCompletion(){return !this.busy()&&!!this.state()?.active&&!!this.completionCapability&&Number.isInteger(this.minimumImages)&&this.minimumImages>=1&&this.minimumImages<=5&&!!this.completionReference.trim();}
- addCompletion(){if(!this.validCompletion())return;return this.mutate('Approve completion policy?','Visual-only closure is restricted to verified routine work; qualified sign-off is mandatory for safety-critical or uncertain cases.',()=>firstValueFrom(this.api.post('/api/v3/decisions/completion-policies',{capabilityPolicyId:this.completionCapability,verificationMode:this.verificationMode,minimumImages:this.minimumImages,allowRoutineRework:this.allowRework,evidenceReference:this.completionReference.trim()})));}
- revokeCompletion(p:CompletionRule){return this.mutate('Revoke completion policy?','Future automatic completion will require review.',()=>firstValueFrom(this.api.delete('/api/v3/decisions/completion-policies/'+p.Id)));}
+ addCompletion(){if(!this.validCompletion())return;return this.mutate('Approve completion policy?','Visual-only closure is restricted to verified routine work; qualified sign-off is mandatory for safety-critical or uncertain cases.',()=>firstValueFrom(this.api.post('/api/automation/decisions/completion-policies',{capabilityPolicyId:this.completionCapability,verificationMode:this.verificationMode,minimumImages:this.minimumImages,allowRoutineRework:this.allowRework,evidenceReference:this.completionReference.trim()})));}
+ revokeCompletion(p:CompletionRule){return this.mutate('Revoke completion policy?','Future automatic completion will require review.',()=>firstValueFrom(this.api.delete('/api/automation/decisions/completion-policies/'+p.Id)));}
  revokeCapability(c:Capability){return this.mutate('Revoke capability?','The rule will not be retrieved for future routing decisions; audit history is retained.',()=>firstValueFrom(this.api.delete(this.url+'/capabilities/'+c.Id)));}
 }
