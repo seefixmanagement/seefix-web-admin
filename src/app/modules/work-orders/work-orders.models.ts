@@ -42,7 +42,7 @@ export interface WorkOrderItem {
 /** GET /api/work-orders/:id (raw DB rows). */
 export interface WorkOrderDetail {
   workOrder: Row;
-  accessMode?: 'OPERATE' | 'READ_ONLY';
+  accessMode?: 'OPERATE' | 'READ_ONLY' | 'COORDINATE';
   assignments: Row[];
   people: Row[];
   materials: Row[];
