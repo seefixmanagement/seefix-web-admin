@@ -244,6 +244,29 @@
             <h2>{{ status() === 'ASSIGNED' ? 'Reassign' : 'Dispatch' }}</h2>
             <button mat-button (click)="prefillAssign()">Use current</button>
           </header>
+          @if (status() === 'PENDING_ASSIGNMENT') {
+            <div class="advisory" style="margin-bottom: 12px">
+              <mat-icon>smart_toy</mat-icon>
+              <div>
+                <strong>V3 dispatch recommendation</strong>
+                <p>Advisory only. No capacity reservation, assignment or external delivery is performed.</p>
+                <button mat-stroked-button type="button" (click)="checkDispatchSuggestion()" [disabled]="dispatchSuggestionBusy()">
+                  {{ dispatchSuggestionBusy() ? 'Checking…' : 'Check eligible assignment' }}
+                </button>
+                @if (dispatchSuggestionError()) { <p>Recommendation unavailable. Manual dispatch remains available.</p> }
+                @if (dispatchSuggestion(); as suggestion) {
+                  <p><strong>{{ suggestion.action | humanize }}</strong> — {{ suggestion.reason }}</p>
+                  @if (suggestion.party) { <p>Party: {{ suggestion.party }}</p> }
+                  @if (suggestion.leadUserId; as lead) { <p>Lead: {{ dispatchUserName(lead) }}</p> }
+                  @else if (suggestion.leadName) { <p>Lead: {{ suggestion.leadName }}</p> }
+                  @if (suggestion.crewUserIds?.length) {
+                    <p>Crew:</p><ul>@for (member of suggestion.crewUserIds; track member) { <li>{{ dispatchUserName(member) }}</li> }</ul>
+                  }
+                  @if (suggestion.coordinatorUserId; as coordinator) { <p>Coordinator: {{ dispatchUserName(coordinator) }} · {{ suggestion.deliveryChannel | humanize }}</p> }
+                }
+              </div>
+            </div>
+          }
           <form [formGroup]="assignForm" (ngSubmit)="assign()">
             <mat-form-field class="full"><mat-label>Assigned party</mat-label><input matInput formControlName="assignedPartyName" placeholder="e.g. SEEFIX Electrical Team" /></mat-form-field>
             <!-- dynamic: the hint wraps to two lines in the narrow side column -->
