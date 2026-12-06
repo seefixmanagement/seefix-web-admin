@@ -39,6 +39,17 @@ export interface ActionItem {
   Summary: string | null;
 }
 
+export interface ActionException { EntityType:string; EntityId:string; ActionType:string; Status:string; LastReason:string|null; }
+export function actionKey(a:Pick<ActionItem,'EntityType'|'EntityId'|'ActionType'>):string {
+  return JSON.stringify([a.EntityType,a.EntityId,a.ActionType]);
+}
+/** Default view preserves every role-scoped manual task; an unavailable exception feed never hides tasks. */
+export function exceptionRows(rows:ActionItem[],exceptions:ActionException[]|null,only:boolean):ActionItem[] {
+  if(!only||exceptions===null)return rows;
+  const keys=new Set(exceptions.map(actionKey));
+  return rows.filter(a=>keys.has(actionKey(a)));
+}
+
 /** v_MaintenanceReviewQueue + screening */
 export interface ReviewQueueItem {
   ReportId: string;
