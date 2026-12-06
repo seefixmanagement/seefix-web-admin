@@ -14,6 +14,18 @@ export const WORK_ORDERS: DatasetDef<WorkOrderItem> = {
   domains: ['work_orders', 'reports'],
 };
 
+export interface DispatchPreview {
+  action: string;
+  reason: string;
+  executionAllowed: false;
+  leadUserId?: string | null;
+  leadName?: string | null;
+  crewUserIds?: string[];
+  party?: string;
+  coordinatorUserId?: string;
+  deliveryChannel?: string;
+}
+
 /** seefix-api /api/work-orders/* plus Supervisor closeout under /api/maintenance/work-orders. */
 @Injectable({ providedIn: 'root' })
 export class WorkOrdersService {
@@ -27,6 +39,10 @@ export class WorkOrdersService {
   /** Advisory AI completion check (Agent, or DB fallback when the Agent is down). */
   completionStatus(id: string) {
     return this.api.get<Row>(`/api/work-orders/${id}/completion-status`);
+  }
+
+  dispatchPreview(id: string) {
+    return this.api.get<{ preview: DispatchPreview }>(`/api/work-orders/${id}/dispatch-preview`);
   }
 
   assignableUsers() {
