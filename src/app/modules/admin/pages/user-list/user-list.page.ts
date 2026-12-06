@@ -14,6 +14,7 @@ import { DataTableComponent, newestFirst } from '@app/shared/components/data-tab
 import { UiService } from '@app/shared/services/ui.service';
 import { SHARED_IMPORTS } from '@app/shared/shared.imports';
 import { firstValueFrom } from 'rxjs';
+import { WorkerOperationsDialogComponent } from '../../components/worker-operations-dialog/worker-operations-dialog.component';
 import { USERS } from '../../admin.service';
 import { CreateUserDialogComponent } from '../../components/create-user-dialog/create-user-dialog.component';
 
@@ -29,7 +30,7 @@ export class UserListPage {
   private readonly ui = inject(UiService);
   readonly roles = Object.keys(ROLE_LABEL) as Role[];
   readonly label = ROLE_LABEL;
-  readonly columns = ['name', 'role', 'active', 'login', 'created'];
+  readonly columns = ['name', 'role', 'active', 'login', 'created', 'operations'];
   readonly role = signal<Role | null>(null);
   readonly data = useDataset(USERS);
   readonly rows = computed(() => (this.role() ? this.data.rows().filter((u) => u.role === this.role()) : this.data.rows()));
@@ -47,6 +48,8 @@ export class UserListPage {
     return ROLE_LABEL[role] ?? role;
   }
 
+  canManageOperations(u:User):boolean{return u.isActive&&['WORKER','MAINTENANCE_STAFF','MAINTENANCE_SUPERVISOR'].includes(u.role);}
+  manageOperations(u:User):void{if(this.canManageOperations(u))this.dialog.open(WorkerOperationsDialogComponent,{data:u,width:'740px',maxWidth:'96vw'});}
   async create(): Promise<void> {
     const created = await firstValueFrom(this.dialog.open(CreateUserDialogComponent, { width: '640px' }).afterClosed());
     if (!created) return;
