@@ -10,6 +10,8 @@ import { ApiService } from '@app/core/http/api.service';
 import { UiService } from '@app/shared/services/ui.service';
 import { firstValueFrom } from 'rxjs';
 interface Excerpt {id:string;ordinal?:number;title?:string;publisher?:string;sourceUrl?:string;version?:string;rightsReference?:string;category?:string;route?:string;excerpt:string}
+interface Defect {defectCode:string;category:string;observation?:string;conditions?:string;reviewFocus?:string;capability:string;completionEvidence:string;approved:boolean}
+interface Catalog {version:string;status:string;total:number;items:Defect[]}
 interface Search {available:boolean;advisoryOnly:boolean;documents:Excerpt[];history:Excerpt[]}
 interface Candidate {id:string;reference:string;category:string;route:string;revision:string}
 interface Managed {available:boolean;documents:{id:string;Title:string;Publisher:string;Version:string;SourceUrl:string;RevokedAt:string|null}[];history:{id:string;Category:string;Summary:string;RevokedAt:string|null}[];candidates:Candidate[]}
@@ -17,11 +19,11 @@ interface Managed {available:boolean;documents:{id:string;Title:string;Publisher
 export class KnowledgeManagementComponent{
  readonly manage=input(false);private readonly api=inject(ApiService);private readonly ui=inject(UiService);
  private readonly root='/api/v3/knowledge';
- readonly busy=signal(false);readonly result=signal<Search|null>(null);readonly state=signal<Managed|null>(null);
+ readonly busy=signal(false);readonly result=signal<Search|null>(null);readonly catalog=signal<Catalog|null>(null);readonly state=signal<Managed|null>(null);
  term='';sourceKey='';version='';title='';publisher='';sourceUrl='';rights='';body='';kind='PUBLIC_SUMMARY';confirmRights=false;noPersonal=false;
  selected='';summary='';evidence='';verified=false;historicalNoPersonal=false;
  private async run(action:()=>Promise<unknown>){if(this.busy())return;this.busy.set(true);try{await action();}catch(e){this.ui.error(e);}finally{this.busy.set(false);}}
- async search(){if(!this.term.trim()||this.term.length>300)return;await this.run(async()=>{this.result.set(await firstValueFrom(this.api.get<Search>(this.root+'/search?q='+encodeURIComponent(this.term.trim()))));});}
+ async search(){if(!this.term.trim()||this.term.length>200)return;await this.run(async()=>{const q=encodeURIComponent(this.term.trim());const [refs,drafts]=await Promise.all([firstValueFrom(this.api.get<Search>(this.root+'/search?q='+q)),firstValueFrom(this.api.get<Catalog>(this.root+'/catalog?q='+q))]);this.result.set(refs);this.catalog.set(drafts);});}
  private async load(){this.state.set(await firstValueFrom(this.api.get<Managed>(this.root+'/manage')));}
  refresh(){if(this.manage())return this.run(()=>this.load());return Promise.resolve();}
  canIngest(){return !this.busy()&&!!this.state()?.available&&this.confirmRights&&this.noPersonal&&[this.sourceKey,this.version,this.title,this.publisher,this.sourceUrl,this.rights,this.body].every(x=>!!x.trim());}
