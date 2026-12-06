@@ -11,8 +11,8 @@ import { UiService } from '@app/shared/services/ui.service';
 import { firstValueFrom } from 'rxjs';
 interface Proposal {action:string;reason:string;sourceRevision?:string;ruleIds:string[];facts:Record<string,unknown>;policy?:{VerificationMode:string}|null}
 interface State {proposal:Proposal;inspectors?:{id:string;name:string}[]}
-@Component({selector:'app-v3-decision',imports:[FormsModule,MatButtonModule,MatCheckboxModule,MatExpansionModule,MatFormFieldModule,MatInputModule,MatSelectModule],templateUrl:'./v3-decision.component.html',styles:[`:host{display:block;margin-bottom:12px}.fields{display:grid;gap:8px}.fact{display:flex;justify-content:space-between;gap:8px}.muted{opacity:.75}`]})
-export class V3DecisionComponent implements OnInit{
+@Component({selector:'app-maintenance-decision',imports:[FormsModule,MatButtonModule,MatCheckboxModule,MatExpansionModule,MatFormFieldModule,MatInputModule,MatSelectModule],templateUrl:'./maintenance-decision.component.html',styles:[`:host{display:block;margin-bottom:12px}.fields{display:grid;gap:8px}.fact{display:flex;justify-content:space-between;gap:8px}.muted{opacity:.75}`]})
+export class MaintenanceDecisionComponent implements OnInit{
  readonly entityId=input.required<string>();readonly phase=input.required<'ROUTING'|'COMPLETION'>();readonly supervisor=input(false);readonly changed=output<void>();
  private readonly api=inject(ApiService);private readonly ui=inject(UiService);
  readonly state=signal<State|null>(null);readonly busy=signal(false);readonly error=signal(false);

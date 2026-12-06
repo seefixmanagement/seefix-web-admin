@@ -1,5 +1,5 @@
-<section class="panel" aria-label="V3 workflow queue and automation control">
- <h2>V3 workflow control</h2>
+<section class="panel" aria-label="Maintenance workflow queue and automation control">
+ <h2>Workflow automation</h2>
  @if(error()){<p role="alert">Queue or control data unavailable. The existing manual Action Center remains available.</p>}
  @if(current();as state){
   <p>Mode: <strong>{{state.control.Mode}}</strong> · Internal dispatch: <strong>{{state.control.InternalDispatchEnabled?'Authorized':'Disabled'}}</strong> · External dispatch: <strong>{{state.control.ExternalDispatchEnabled?'Authorized':'Disabled'}}</strong> · Hybrid: <strong>{{state.control.HybridDispatchEnabled?'Authorized':'Disabled'}}</strong> · Routing: <strong>{{state.control.RoutingEnabled?'Authorized':'Disabled'}}</strong> · Completion: <strong>{{state.control.CompletionEnabled?'Authorized':'Disabled'}}</strong> · Machine endpoint: {{state.machineExecutionAvailable?'Configured':'Disabled'}}</p>

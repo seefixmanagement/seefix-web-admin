@@ -1,9 +1,9 @@
 <mat-expansion-panel>
- <mat-expansion-panel-header><mat-panel-title>V3 matrix and operational capability governance</mat-panel-title></mat-expansion-panel-header>
+ <mat-expansion-panel-header><mat-panel-title>Decision matrix and operational capability governance</mat-panel-title></mat-expansion-panel-header>
  @if(error()){<p role="alert">Policy records are temporarily unavailable.</p>}
  <button mat-stroked-button [disabled]="busy()" (click)="refresh()">Refresh policies</button>
  @if(state();as s){
-  @if(!s.available){<p>Final V3 migration required. No matrix can be activated yet.</p>}
+  @if(!s.available){<p>The required database schema is unavailable. No matrix can be activated yet.</p>}
   <h3>Released matrix: {{s.draft.version}}</h3>
   <p class="muted">Review all predicates. The released draft is immutable; only authorized approval and activation can make this version eligible for execution.</p>
   <div class="rules">@for(r of s.draft.rules;track r.id){<div class="row"><strong>{{r.id}} · {{r.phase}} → {{r.action}}</strong><p>{{r.reason}}</p><pre>{{r.when | json}}</pre></div>}</div>

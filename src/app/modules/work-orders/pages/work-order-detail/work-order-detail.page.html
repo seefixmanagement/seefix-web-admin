@@ -239,7 +239,7 @@
         </div>
       </section>
 
-      @if(status()==='COMPLETION_SUBMITTED' && isStaff()){<app-v3-decision [entityId]="id()" phase="COMPLETION" [supervisor]="isSupervisor()" (changed)="data.reload()" />}
+      @if(status()==='COMPLETION_SUBMITTED' && isStaff()){<app-maintenance-decision [entityId]="id()" phase="COMPLETION" [supervisor]="isSupervisor()" (changed)="data.reload()" />}
       @if(isExternal() && (status()!=='PENDING_ASSIGNMENT'||isSupervisor())){<section class="card"><app-external-dispatch [orderId]="id()" [status]="status() || ''" [supervisor]="isSupervisor()" (changed)="data.reload()" /></section>}
       @if (canAssign()) {
         <section class="card">
@@ -251,7 +251,7 @@
             <div class="advisory" style="margin-bottom: 12px">
               <mat-icon>smart_toy</mat-icon>
               <div>
-                <strong>V3 dispatch recommendation</strong>
+                <strong>Dispatch recommendation</strong>
                 <p>Advisory only. No capacity reservation, assignment or external delivery is performed.</p>
                 <button mat-stroked-button type="button" (click)="checkDispatchSuggestion()" [disabled]="dispatchSuggestionBusy()">
                   {{ dispatchSuggestionBusy() ? 'Checking…' : 'Check eligible assignment' }}

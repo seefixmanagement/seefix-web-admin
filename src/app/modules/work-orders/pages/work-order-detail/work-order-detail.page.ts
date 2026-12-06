@@ -1,4 +1,4 @@
-import { V3DecisionComponent } from '@app/shared/components/v3-decision/v3-decision.component';
+import { MaintenanceDecisionComponent } from '@app/shared/components/maintenance-decision/maintenance-decision.component';
 import { DatePipe } from '@angular/common';
 import { Component, OnDestroy, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -54,7 +54,7 @@ interface PlannedVsActual {
 
 @Component({
   selector: 'app-work-order-detail-page',
-  imports: [V3DecisionComponent,
+  imports: [MaintenanceDecisionComponent,
     ExternalDispatchComponent, DispatchReadinessComponent, DatePipe, RouterLink, ReactiveFormsModule, MatButtonModule, MatCheckboxModule, MatExpansionModule,
     MatFormFieldModule, MatIconModule, MatInputModule, MatMenuModule, MatSelectModule, ...SHARED_IMPORTS,
   ],

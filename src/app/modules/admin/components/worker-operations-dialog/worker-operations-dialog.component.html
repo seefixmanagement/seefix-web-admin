@@ -40,7 +40,7 @@
         <mat-form-field class="wide"><mat-label>Approval reference</mat-label><input matInput maxlength="500" [(ngModel)]="leaveEvidence"></mat-form-field>
       </div>
       <button mat-flat-button (click)="addLeave()" [disabled]="busy() || !leaveValid()">Record approved leave</button>
-    }@else{<p>Leave management is available after the consolidated V3 migration.</p>}
+    }@else{<p>Leave management is unavailable until the required database schema is installed.</p>}
   }@else if(busy()){<p>Loading records…</p>}
 </mat-dialog-content>
 <mat-dialog-actions align="end"><button mat-button mat-dialog-close [disabled]="busy()">Close</button></mat-dialog-actions>

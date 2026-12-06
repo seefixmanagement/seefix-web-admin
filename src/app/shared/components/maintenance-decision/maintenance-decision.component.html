@@ -1,5 +1,5 @@
 <mat-expansion-panel>
- <mat-expansion-panel-header><mat-panel-title>V3 {{phase()==='ROUTING'?'routing':'completion'}} decision</mat-panel-title></mat-expansion-panel-header>
+ <mat-expansion-panel-header><mat-panel-title>{{phase()==='ROUTING'?'routing':'completion'}} decision</mat-panel-title></mat-expansion-panel-header>
  <button mat-stroked-button type="button" [disabled]="busy()" (click)="refresh()">Refresh recommendation</button>
  @if(error()){<p role="alert">Decision unavailable. Manual workflow remains available.</p>}
  @if(state();as s){
