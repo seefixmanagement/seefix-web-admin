@@ -1,0 +1,27 @@
+<section class="panel" aria-label="V3 workflow queue and automation control">
+ <h2>V3 workflow control</h2>
+ @if(error()){<p role="alert">Queue or control data unavailable. The existing manual Action Center remains available.</p>}
+ @if(current();as state){
+  <p>Mode: <strong>{{state.control.Mode}}</strong> · Internal dispatch: <strong>{{state.control.InternalDispatchEnabled?'Authorized':'Disabled'}}</strong> · Machine endpoint: {{state.machineExecutionAvailable?'Configured':'Disabled'}}</p>
+  @if(state.control.ApprovalReference){<p>Approval: {{state.control.ApprovalReference}} · expires {{state.control.ExpiresAt | date:'medium'}}</p>}
+  <p class="muted">Only approved internal dispatch is executable in this release. Assisted and shadow modes produce advisory records. The job list records database activity, not a live Worker heartbeat.</p>
+  <div class="controls">
+   <mat-form-field><mat-label>Requested mode</mat-label><mat-select [(ngModel)]="mode">@for(m of modes;track m){<mat-option [value]="m">{{m}}</mat-option>}</mat-select></mat-form-field>
+   @if(mode==='AUTONOMOUS'){
+    <mat-form-field class="wide"><mat-label>Approved policy reference</mat-label><input matInput [(ngModel)]="approvalReference" maxlength="500"></mat-form-field>
+    <mat-form-field><mat-label>Approval expires (local)</mat-label><input matInput type="datetime-local" [(ngModel)]="expiresAt"></mat-form-field>
+   }
+   <button mat-flat-button [disabled]="!canSave()" (click)="save()">Apply mode</button>
+   <button mat-stroked-button [disabled]="busy()" (click)="save(true)">Pause automation</button>
+  </div>
+ }@else if(!error()){<p>Loading automation controls…</p>}
+ @if(jobs();as queue){
+  <h3>Durable workflow queue</h3>
+  <div class="counts">@for(item of queue.counts;track item.Status){<div class="count">{{item.Status}} <strong>{{item.count}}</strong></div>}@empty{<p>No jobs recorded.</p>}</div>
+  <div class="jobs">
+   @for(j of queue.items;track j.Id){
+    <div class="job"><strong>{{j.TaskType}} · {{j.Status}} · priority {{j.Priority}}</strong><span>{{j.EntityId}} · attempts {{j.Attempts}}</span><span>{{j.LastReason || 'Awaiting processing'}}</span><small>{{j.UpdatedAt | date:'medium'}} @if(j.LeaseUntil){ · Lease until {{j.LeaseUntil | date:'medium'}}}</small></div>
+   }
+  </div>
+ }
+</section>
