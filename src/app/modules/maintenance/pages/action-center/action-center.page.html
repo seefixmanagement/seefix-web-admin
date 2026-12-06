@@ -8,9 +8,11 @@
   </div>
 </div>
 
+@if(session.has('ADMIN','MAINTENANCE_SUPERVISOR')){<app-automation-control />}
+
 <section class="shadow-panel" aria-label="Automation shadow activity">
-  <h2>Automation activity — shadow mode</h2>
-  <p>Draft policy evaluations only. No maintenance decisions, assignments or closures are executed.</p>
+  <h2>Advisory policy history</h2>
+  <p>Historical draft policy evaluations. Actual execution status is recorded separately in the durable queue.</p>
   @if (shadow().error) {
     <p>Automation activity is temporarily unavailable. Manual tasks remain available below.</p>
   } @else if (shadow().activity; as activity) {
