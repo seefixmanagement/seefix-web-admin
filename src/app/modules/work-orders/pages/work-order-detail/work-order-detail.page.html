@@ -120,7 +120,7 @@
                     </figure>
                   }
                 </div>
-                <p class="muted">Photos are checked locally for image quality, then with DeepAI. Retake rejected or blurry photos where possible; unverified evidence may be submitted for independent human review only.</p>
+                <p class="muted">Photos are checked locally for image quality, then screened through the SEEFIX API using DeepAI. Retake rejected or blurry photos where possible; unverified evidence may be submitted for independent human review only.</p>
                 <button mat-stroked-button type="button" (click)="verifyPhotos()" [disabled]="screeningBusy() || busy() || !files().length || allPhotosScreened()">{{ screeningBusy() ? 'Verifying photos…' : 'Verify / retry photos' }}</button>
                 <div class="form-grid">
                   <mat-form-field class="span-all">

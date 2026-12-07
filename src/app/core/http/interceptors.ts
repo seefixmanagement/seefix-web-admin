@@ -18,7 +18,7 @@ const NO_LIST_EFFECT = /\/api\/(auth|notifications|uploads|assistant)\//;
 
 /** After the user's own successful write, cached lists are revalidated (reloaded now if on screen, else on next view). */
 export const revalidateInterceptor: HttpInterceptorFn = (req, next) => {
-  if (req.method === 'GET' || !isOwnApi(req.url) || NO_LIST_EFFECT.test(req.url)) return next(req);
+  if (req.method === 'GET' || !isOwnApi(req.url) || NO_LIST_EFFECT.test(req.url) || /\/api\/work-orders\/[^/]+\/completion-screening$/.test(req.url)) return next(req);
   const store = inject(DatasetStore);
   return next(req).pipe(
     tap((e) => {

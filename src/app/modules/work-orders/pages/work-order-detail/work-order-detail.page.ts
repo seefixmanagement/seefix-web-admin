@@ -24,7 +24,7 @@ import { AssignableUser, COMPLETION_UPLOAD, NEXT_STATUS } from '../../work-order
 import { ExternalDispatchComponent } from '../../components/external-dispatch/external-dispatch.component';
 import { DispatchReadinessComponent } from '../../components/dispatch-readiness/dispatch-readiness.component';
 import { DispatchPreview, WorkOrdersService } from '../../work-orders.service';
-import { DeepAIImageScreeningService, ScreeningResult, screeningPassed, screeningLabel, screeningReviewable } from '../../deepai-image-screening.service';
+import { CompletionImageScreeningService, ScreeningResult, screeningPassed, screeningLabel, screeningReviewable } from '../../completion-image-screening.service';
 
 const { maxFiles: MAX_FILES, maxMb: MAX_MB, maxBytes: MAX_BYTES, types: IMAGE_TYPES } = COMPLETION_UPLOAD;
 
@@ -97,12 +97,12 @@ export class WorkOrderDetailPage implements OnDestroy {
     return this.assignees().find(u => u.id === id)?.fullName ?? id;
   }
   readonly busy = signal(false);
-  private readonly imageScreening = inject(DeepAIImageScreeningService);
+  private readonly imageScreening = inject(CompletionImageScreeningService);
   private scanController: AbortController | null = null;
   readonly screeningBusy = signal(false);
   readonly files = signal<{ file: File; url: string; screening?: ScreeningResult }[]>([]);
-  readonly allPhotosScreened = computed(() => this.files().length > 0 && this.files().every(f => screeningPassed(f.screening)));
-  readonly canRequestEvidenceReview = computed(() => this.files().some(f=>screeningReviewable(f.screening)) && this.files().every(f=>screeningPassed(f.screening)||screeningReviewable(f.screening)));
+  readonly allPhotosScreened = computed(() => this.files().length > 0 && this.files().every(f => f.screening?.workOrderId===this.id()&&screeningPassed(f.screening)));
+  readonly canRequestEvidenceReview = computed(() => this.files().some(f=>screeningReviewable(f.screening)) && this.files().every(f=>f.screening?.workOrderId===this.id()&&(screeningPassed(f.screening)||screeningReviewable(f.screening))));
   readonly screeningLabel = screeningLabel;
 
   readonly wo = computed(() => this.data.value()?.workOrder ?? null);
@@ -319,12 +319,12 @@ export class WorkOrderDetailPage implements OnDestroy {
     this.screeningBusy.set(true);
     const controller=new AbortController(),workOrderId=this.id();this.scanController=controller;
     try{
-      const ok=await this.ui.confirm({title:'Verify completion photos?',message:'Original image bytes will be sent to DeepAI for AI-generated image screening. Only use photos approved for third-party transfer. Results are probabilistic.',confirm:'Verify photos'});
+      const ok=await this.ui.confirm({title:'Verify completion photos?',message:'Original photos will be uploaded to SEEFIX evidence storage and screened by DeepAI through the SEEFIX API. Only use photos approved for third-party transfer. Results are probabilistic.',confirm:'Verify photos'});
       if(!ok||controller.signal.aborted||workOrderId!==this.id())return;
       for(const item of this.files()){
         if(controller.signal.aborted||workOrderId!==this.id())break;
-        if(screeningPassed(item.screening) || ['quality_review','rejected','invalid'].includes(item.screening?.status??''))continue;
-        const screening=await this.imageScreening.scan(item.file,controller.signal,item.screening);
+        if(item.screening?.workOrderId===workOrderId && (screeningPassed(item.screening) || ['quality_review','rejected','invalid'].includes(item.screening?.status??'')))continue;
+        const screening=await this.imageScreening.scan(workOrderId,item.file,controller.signal,item.screening);
         if(controller.signal.aborted||workOrderId!==this.id())break;
         this.files.update(list=>list.map(f=>f.file===item.file?{...f,screening}:f));
         if(screening.status==='unavailable')break;
@@ -346,7 +346,7 @@ export class WorkOrderDetailPage implements OnDestroy {
     if (!ok || this.screeningBusy() || this.busy() || (reviewOnly ? !this.canRequestEvidenceReview() : !this.allPhotosScreened())) return;
     const fields = Object.fromEntries(Object.entries(this.completionForm.getRawValue()).filter(([, v]) => v !== null && v !== ''));
     const photos=this.files();
-    const images = photos.map((f) => f.file);
+    const images = photos.map(f => ({file:f.file,publicId:f.screening?.publicId}));
     await this.run(() => this.workOrders.submitCompletion(this.id(), images, { ...fields, imageDigests: photos.map(f=>f.screening!.digest), ...(reviewOnly?{evidenceReviewRequested:true}:{}) }), 'Completion submitted.', () => {
       this.files().forEach((f) => URL.revokeObjectURL(f.url));
       this.files.set([]);

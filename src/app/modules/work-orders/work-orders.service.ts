@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { switchMap } from 'rxjs';
+import { concatMap, from, map, of, switchMap, toArray } from 'rxjs';
 import { DatasetDef } from '@app/core/data/dataset.store';
 import { ApiService } from '@app/core/http/api.service';
 import { DirectUploadService } from '@app/core/http/direct-upload.service';
@@ -75,10 +75,13 @@ export class WorkOrdersService {
   }
 
   /** Uploads the photos straight to Cloudinary, then submits `repairNotes` (+ optional actuals) with their public IDs. */
-  submitCompletion(id: string, images: File[], fields: Record<string, unknown>) {
-    return this.uploads
-      .upload('completion-image', images)
-      .pipe(switchMap((uploaded) => this.api.post(`/api/work-orders/${id}/completion`, { ...fields, imagePublicIds: uploaded.map((u) => u.publicId) })));
+  submitCompletion(id: string, images: {file:File;publicId?:string}[], fields: Record<string, unknown>) {
+    // Reuse the exact screened original; only review-only photos that never uploaded need a new upload.
+    return from(images).pipe(
+      concatMap(image=>image.publicId?of(image.publicId):this.uploads.upload('completion-image',[image.file]).pipe(map(uploaded=>uploaded[0].publicId))),
+      toArray(),
+      switchMap(imagePublicIds=>this.api.post(`/api/work-orders/${id}/completion`,{...fields,imagePublicIds},{timeoutMs:55000})),
+    );
   }
 
   accept(id: string) {
