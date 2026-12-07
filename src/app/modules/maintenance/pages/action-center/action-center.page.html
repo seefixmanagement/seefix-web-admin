@@ -8,35 +8,10 @@
   </div>
 </div>
 
-@if(session.has('ADMIN','MAINTENANCE_SUPERVISOR')){<app-automation-control /><app-policy-management />}
+@if(session.has('ADMIN','MAINTENANCE_SUPERVISOR')){<app-automation-control />}
 
-<app-knowledge-management [manage]="session.has('ADMIN','MAINTENANCE_SUPERVISOR')" />
-<section class="shadow-panel" aria-label="Automation shadow activity">
-  <h2>Advisory policy history</h2>
-  <p>Historical draft policy evaluations. Actual execution status is recorded separately in the durable queue.</p>
-  @if (shadow().error) {
-    <p>Automation activity is temporarily unavailable. Manual tasks remain available below.</p>
-  } @else if (shadow().activity; as activity) {
-    @if (!activity.available) {
-      <p>Shadow database migration is not installed.</p>
-    } @else if (!activity.items.length) {
-      <p>No shadow evaluations have been recorded.</p>
-    } @else {
-      <div class="shadow-list">
-        @for (item of activity.items; track item.id) {
-          <div class="shadow-item">
-            <strong>{{ item.referenceNo }} · {{ item.phase | humanize }}</strong>
-            <span>{{ item.action | humanize }} · {{ item.createdAt | date: 'MMM d, h:mm a' }}</span>
-            <span>{{ item.reason }}</span>
-            <small>{{ item.policyVersion }} · {{ item.ruleIds.join(', ') || 'No complete rule match' }}</small>
-          </div>
-        }
-      </div>
-    }
-  } @else {
-    <p>Loading shadow activity…</p>
-  }
-</section>
+<app-knowledge-management [manage]="false" />
+
 
 <div class="actions" aria-label="Manual task filter">
   <button mat-stroked-button [attr.aria-pressed]="!exceptionsOnly()" (click)="exceptionsOnly.set(false)">All open tasks</button>

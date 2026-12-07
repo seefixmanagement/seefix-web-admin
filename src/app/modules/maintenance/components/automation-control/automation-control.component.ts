@@ -10,9 +10,9 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { catchError, EMPTY, exhaustMap, firstValueFrom, forkJoin, timer, tap } from 'rxjs';
 import { ApiService } from '@app/core/http/api.service';
 import { UiService } from '@app/shared/services/ui.service';
-type Mode='MANUAL'|'SHADOW'|'ASSISTED'|'AUTONOMOUS';
-interface Control {Mode:Mode;InternalDispatchEnabled:boolean;ExternalDispatchEnabled?:boolean;HybridDispatchEnabled?:boolean;RoutingEnabled?:boolean;CompletionEnabled?:boolean;ApprovalReference:string|null;ExpiresAt:string|null;Revision:string;UpdatedAt:string}
-interface ControlResponse {control:Control;machineExecutionAvailable:boolean}
+type Mode='MANUAL'|'AUTOMATIC';
+interface Control {Mode:string;InternalDispatchEnabled:boolean;ExternalDispatchEnabled?:boolean;HybridDispatchEnabled?:boolean;RoutingEnabled?:boolean;CompletionEnabled?:boolean;ApprovalReference:string|null;ExpiresAt:string|null;Revision:string;UpdatedAt:string}
+interface ControlResponse {automationMode?:Mode;control:Control;machineExecutionAvailable:boolean}
 interface Job {Id:string;TaskType:string;EntityId:string;Priority:number;Status:string;Attempts:number;LastReason:string|null;UpdatedAt:string;LeaseUntil:string|null;AdviceAction?:string;AdviceMode?:string}
 interface Heartbeat {WorkerId:string;Lane:string;LastSeenAt:string;Status:string;Recent:boolean;DurationMs:number|null;Processed:string}
 interface Safety {Id:string;ReportNo:string;Signal:string;CreatedAt:string}
@@ -31,7 +31,7 @@ export class AutomationControlComponent {
  readonly current=signal<ControlResponse|null>(null);
  readonly jobs=signal<Jobs|null>(null);
  readonly evidence=signal<Evidence[]>([]);readonly evidenceAvailable=signal(false);readonly evidenceError=signal(false);
- exceptionsOnly=false;selectedEvidence='';disposition='REPLACE_REQUIRED';evidenceReference='';
+ exceptionsOnly=true;selectedEvidence='';disposition='REPLACE_REQUIRED';evidenceReference='';
  visibleJobs(){return (this.jobs()?.items??[]).filter(j=>!this.exceptionsOnly||['HUMAN_REVIEW_REQUIRED','WAITING_DEPENDENCY','FAILED','RETRY_SCHEDULED'].includes(j.Status));}
  async refreshEvidence(){try{const r=await firstValueFrom(this.api.get<{available:boolean;items:Evidence[]}>('/api/automation/workflow/evidence-reviews'));this.evidenceAvailable.set(r.available);this.evidence.set(r.items);this.evidenceError.set(false);}catch{this.evidenceError.set(true);}}
  async reviewEvidence(){if(!this.selectedEvidence||!this.evidenceReference.trim()||this.busy())return;
@@ -40,23 +40,24 @@ export class AutomationControlComponent {
  }
  readonly error=signal(false);
  readonly busy=signal(false);
- readonly modes:Mode[]=['MANUAL','SHADOW','ASSISTED','AUTONOMOUS'];
- mode:Mode='SHADOW'; internal=false;external=false;hybrid=false;routing=false;completion=false; approvalReference=''; expiresAt='';
+ readonly modes:Mode[]=['MANUAL','AUTOMATIC'];
+ mode:Mode='MANUAL';
+ private initialized=false;
+ displayedMode():string {const state=this.current();return state?.automationMode==='AUTOMATIC'?'Automatic':state?.control.Mode==='AUTONOMOUS'?'Legacy automation (pause or replace)':'Manual';}
  constructor(){
   void this.refreshEvidence();
   timer(0,10000).pipe(exhaustMap(()=>this.busy()?EMPTY:this.load().pipe(catchError(()=>{this.error.set(true);return EMPTY;}))),takeUntilDestroyed(this.destroy)).subscribe();
  }
- private load(){return forkJoin({control:this.api.get<ControlResponse>('/api/automation/workflow/control'),jobs:this.api.get<Jobs>('/api/automation/workflow/jobs')}).pipe(tap(r=>{this.current.set(r.control);this.jobs.set(r.jobs);this.error.set(false);}));}
- canSave():boolean{return !this.busy()&&!!this.current()&&!this.error()&&(this.mode!=='AUTONOMOUS'||((this.internal||this.external||this.hybrid||this.routing||this.completion)&&!!this.current()?.machineExecutionAvailable&&!!this.approvalReference.trim()&&Number.isFinite(Date.parse(this.expiresAt))&&Date.parse(this.expiresAt)>Date.now()));}
+ private load(){return forkJoin({control:this.api.get<ControlResponse>('/api/automation/workflow/control'),jobs:this.api.get<Jobs>('/api/automation/workflow/jobs')}).pipe(tap(r=>{this.current.set(r.control);if(!this.initialized){this.mode=r.control.automationMode??'MANUAL';this.initialized=true;}this.jobs.set(r.jobs);this.error.set(false);}));}
+ canSave():boolean{return !this.busy()&&!!this.current()&&!this.error()&&(this.mode==='MANUAL'||!!this.current()?.machineExecutionAvailable);}
  async save(pause=false):Promise<void>{
   if(this.busy()||!this.current()||(!pause&&!this.canSave()))return;
   const mode:Mode=pause?'MANUAL':this.mode;
-  const enabled=mode==='AUTONOMOUS';
-  const payload={mode,internalDispatchEnabled:enabled&&this.internal,externalDispatchEnabled:enabled&&this.external,hybridDispatchEnabled:enabled&&this.hybrid,routingEnabled:enabled&&this.routing,completionEnabled:enabled&&this.completion,...(enabled?{approvalReference:this.approvalReference.trim(),expiresAt:new Date(this.expiresAt).toISOString()}:{} )};
-  const confirmed=await this.ui.confirm({title:pause?'Pause automation?':'Change automation mode?',message:enabled?'Enable only selected paths under the exact approved institutional policy. External assignment requires actual delivery acknowledgment, and safety-critical completion requires independent qualified sign-off.':'No new autonomous dispatch will be authorized in this mode. Existing assignments are retained.',confirm:pause?'Pause':'Apply',danger:enabled});
+  const enabled=mode==='AUTOMATIC';
+  const confirmed=await this.ui.confirm({title:enabled?'Enable automatic maintenance?':'Pause automation?',message:enabled?'Routine internal work can be created and assigned when safety, skills, availability and readiness checks pass. Other cases remain manual.':'No new automatic routing or assignment. Existing orders and safety alerts remain available.',confirm:enabled?'Enable':'Pause',danger:enabled});
   if(!confirmed||this.busy())return;
   this.busy.set(true);
-  try{const r=await firstValueFrom(this.api.put<ControlResponse>('/api/automation/workflow/control',payload));this.current.set(r);this.approvalReference='';this.expiresAt='';await firstValueFrom(this.load());this.ui.toast('Automation control updated.');}
+  try{const r=await firstValueFrom(this.api.put<ControlResponse>('/api/automation/workflow/control',{mode}));this.current.set(r);this.mode=r.automationMode??'MANUAL';await firstValueFrom(this.load());this.ui.toast('Automation control updated.');}
   catch(e){this.ui.error(e);}finally{this.busy.set(false);}
  }
 }

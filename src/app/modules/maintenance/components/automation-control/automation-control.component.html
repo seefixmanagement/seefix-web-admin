@@ -2,31 +2,25 @@
  <h2>Workflow automation</h2>
  @if(error()){<p role="alert">Queue or control data unavailable. The existing manual Action Center remains available.</p>}
  @if(current();as state){
-  <p>Mode: <strong>{{state.control.Mode}}</strong> · Internal dispatch: <strong>{{state.control.InternalDispatchEnabled?'Authorized':'Disabled'}}</strong> · External dispatch: <strong>{{state.control.ExternalDispatchEnabled?'Authorized':'Disabled'}}</strong> · Hybrid: <strong>{{state.control.HybridDispatchEnabled?'Authorized':'Disabled'}}</strong> · Routing: <strong>{{state.control.RoutingEnabled?'Authorized':'Disabled'}}</strong> · Completion: <strong>{{state.control.CompletionEnabled?'Authorized':'Disabled'}}</strong> · Machine endpoint: {{state.machineExecutionAvailable?'Configured':'Disabled'}}</p>
-  @if(state.control.ApprovalReference){<p>Approval: {{state.control.ApprovalReference}} · expires {{state.control.ExpiresAt | date:'medium'}}</p>}
-  <p class="muted">Only explicitly approved execution paths are enabled; missing facts go to review. Assisted and shadow modes produce advisory records. Worker telemetry is shown separately from durable job records.</p>
+  <p>Mode: <strong>{{displayedMode()}}</strong> · Worker connection: {{state.machineExecutionAvailable?'Configured':'Not configured'}}</p>
+  <p class="muted">Automatic mode handles routine internal maintenance. Unsafe, uncertain or unready work stays in the Action Center for review.</p>
   <div class="controls">
-   <mat-form-field><mat-label>Requested mode</mat-label><mat-select [(ngModel)]="mode">@for(m of modes;track m){<mat-option [value]="m">{{m}}</mat-option>}</mat-select></mat-form-field>
-   @if(mode==='AUTONOMOUS'){
-    <mat-checkbox [(ngModel)]="internal">Internal dispatch</mat-checkbox><mat-checkbox [(ngModel)]="external">External dispatch</mat-checkbox><mat-checkbox [(ngModel)]="hybrid">Hybrid dispatch</mat-checkbox><mat-checkbox [(ngModel)]="routing">Maintenance routing</mat-checkbox><mat-checkbox [(ngModel)]="completion">Completion / rework</mat-checkbox>
-    <mat-form-field class="wide"><mat-label>Approved policy reference</mat-label><input matInput [(ngModel)]="approvalReference" maxlength="500"></mat-form-field>
-    <mat-form-field><mat-label>Approval expires (local)</mat-label><input matInput type="datetime-local" [(ngModel)]="expiresAt"></mat-form-field>
-   }
+   <mat-form-field><mat-label>Maintenance mode</mat-label><mat-select [(ngModel)]="mode">@for(m of modes;track m){<mat-option [value]="m">{{m==='AUTOMATIC'?'Automatic':'Manual'}}</mat-option>}</mat-select></mat-form-field>
    <button mat-flat-button [disabled]="!canSave()" (click)="save()">Apply mode</button>
    <button mat-stroked-button [disabled]="busy()" (click)="save(true)">Pause automation</button>
   </div>
  }@else if(!error()){<p>Loading automation controls…</p>}
  @if(jobs();as queue){
-  <h3>Durable workflow queue</h3>
+  <h3>Maintenance exceptions</h3>
   <div class="counts">@for(item of queue.counts;track item.Status){<div class="count">{{item.Status}} <strong>{{item.count}}</strong></div>}@empty{<p>No jobs recorded.</p>}</div>
-  <h3>Worker heartbeats</h3>
+  <details><summary>Worker connection details</summary>
   @for(w of queue.workers??[];track w.WorkerId){<p><strong>{{w.Lane}} · {{w.Recent?'Recent':'Stale'}}</strong> · {{w.Status}} · {{w.LastSeenAt | date:'medium'}} · last pass {{w.DurationMs??'—'}} ms · processed {{w.Processed}}</p>}@empty{<p>No Worker heartbeat recorded.</p>}
-  <h3>Recent safety escalations</h3>
+  </details><h3>Recent safety escalations</h3>
   @for(s of queue.safety??[];track s.Id){<p>{{s.ReportNo}} · {{s.Signal==='REPORTER_TEXT'?'Unverified reported concern':'Assessed critical concern'}} · {{s.CreatedAt | date:'medium'}}</p>}@empty{<p>No safety escalations recorded.</p>}
-  <mat-checkbox [(ngModel)]="exceptionsOnly">Show exceptions only (recent 50 jobs)</mat-checkbox>
+  <mat-checkbox [(ngModel)]="exceptionsOnly">Show exceptions only</mat-checkbox>
   <div class="jobs">
    @for(j of visibleJobs();track j.Id){
-    <div class="job"><strong>{{j.TaskType}} · {{j.Status}} · priority {{j.Priority}}</strong><span>{{j.EntityId}} · attempts {{j.Attempts}}</span><span>{{j.LastReason || 'Awaiting processing'}}</span>@if(j.AdviceAction){<span>Advice: {{j.AdviceAction}} ({{j.AdviceMode}})</span>}<small>{{j.UpdatedAt | date:'medium'}} @if(j.LeaseUntil){ · Lease until {{j.LeaseUntil | date:'medium'}}}</small></div>
+    <div class="job"><strong>{{j.TaskType}} · {{j.Status}}</strong><span>{{j.EntityId}}</span><span>{{j.LastReason || 'Awaiting processing'}}</span><small>{{j.UpdatedAt | date:'medium'}} @if(j.LeaseUntil){ · Lease until {{j.LeaseUntil | date:'medium'}}}</small></div>
    }
   </div>
  }

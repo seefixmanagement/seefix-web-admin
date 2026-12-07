@@ -16,31 +16,18 @@ describe('Automation control release gates',()=>{
   component=TestBed.runInInjectionContext(()=>new AutomationControlComponent());
   component.current.set(control);
  });
- it('does not request execution without a selected path, approval reference and future expiry',async()=>{
-  component.mode='AUTONOMOUS';
-  expect(component.canSave()).toBe(false);
-  await component.save();
-  expect(put).not.toHaveBeenCalled();
-  component.routing=true;component.approvalReference='fixture policy';component.expiresAt=new Date(Date.now()+86400000).toISOString();
-  expect(component.canSave()).toBe(true);
-  component.current.set({...control,machineExecutionAvailable:false});
-  await component.save();
-  expect(put).not.toHaveBeenCalled();
+ it('enables automatic mode with only the simple mode payload',async()=>{
+  component.mode='AUTOMATIC';expect(component.canSave()).toBe(true);
+  await component.save();expect(put).toHaveBeenCalledWith('/api/automation/workflow/control',{mode:'AUTOMATIC'});
  });
- it('pause disables every path even if the form contains prior autonomous selections',async()=>{
-  component.mode='AUTONOMOUS';component.internal=true;component.external=true;component.hybrid=true;component.routing=true;component.completion=true;
-  await component.save(true);
-  expect(put).toHaveBeenCalledWith('/api/automation/workflow/control',{mode:'MANUAL',internalDispatchEnabled:false,externalDispatchEnabled:false,hybridDispatchEnabled:false,routingEnabled:false,completionEnabled:false});
+ it('blocks enabling when machine connection is unavailable but permits pause',async()=>{
+  component.mode='AUTOMATIC';component.current.set({...control,machineExecutionAvailable:false});
+  await component.save();expect(put).not.toHaveBeenCalled();
+  await component.save(true);expect(put).toHaveBeenCalledWith('/api/automation/workflow/control',{mode:'MANUAL'});
  });
- it('cancelled confirmation and rejected API response never pretend activation succeeded',async()=>{
-  component.mode='AUTONOMOUS';component.routing=true;component.approvalReference='fixture policy';component.expiresAt=new Date(Date.now()+86400000).toISOString();
-  confirm.mockResolvedValueOnce(false);
-  await component.save();
-  expect(put).not.toHaveBeenCalled();
-  put.mockReturnValueOnce(throwError(()=>new Error('approval rejected')));
-  await component.save();
-  expect(component.current()?.control.Mode).toBe('SHADOW');
-  expect(component.busy()).toBe(false);
-  expect(TestBed.inject(UiService).error).toHaveBeenCalled();
+ it('cancelled confirmation and rejected API response do not pretend activation succeeded',async()=>{
+  component.mode='AUTOMATIC';confirm.mockResolvedValueOnce(false);await component.save();expect(put).not.toHaveBeenCalled();
+  put.mockReturnValueOnce(throwError(()=>new Error('not enabled')));await component.save();
+  expect(component.current()?.control.Mode).toBe('SHADOW');expect(component.busy()).toBe(false);expect(TestBed.inject(UiService).error).toHaveBeenCalled();
  });
 });
