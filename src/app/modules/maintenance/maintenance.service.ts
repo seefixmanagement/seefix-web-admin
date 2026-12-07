@@ -24,12 +24,6 @@ export const REPORTS: DatasetDef<MaintenanceReportItem> = {
   domains: ['reports', 'reference'],
 };
 
-export interface ShadowActivity {
-  available: boolean;
-  mode: 'SHADOW';
-  items: { id: string; entityId: string; referenceNo: string; phase: string; policyVersion: string; action: string; ruleIds: string[]; reason: string; priority: number | null; createdAt: string }[];
-}
-
 /** seefix-api /api/maintenance/* and report detail. */
 @Injectable({ providedIn: 'root' })
 export class MaintenanceService {
@@ -47,10 +41,6 @@ export class MaintenanceService {
 
   actionExceptions() {
     return this.api.get<{available:boolean;items:ActionException[]}>('/api/maintenance/automation/action-exceptions');
-  }
-
-  shadowActivity() {
-    return this.api.get<ShadowActivity>('/api/maintenance/automation/shadow');
   }
 
   categories() {
