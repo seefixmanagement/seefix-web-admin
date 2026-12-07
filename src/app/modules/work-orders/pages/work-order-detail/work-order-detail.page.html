@@ -120,7 +120,7 @@
                     </figure>
                   }
                 </div>
-                <p class="muted">DeepAI screening is required before submitting completion photos. Screening does not prove authenticity or repair quality.</p>
+                <p class="muted">Photos are checked locally for image quality, then with DeepAI. Retake rejected or blurry photos where possible; unverified evidence may be submitted for independent human review only.</p>
                 <button mat-stroked-button type="button" (click)="verifyPhotos()" [disabled]="screeningBusy() || busy() || !files().length || allPhotosScreened()">{{ screeningBusy() ? 'Verifying photos…' : 'Verify / retry photos' }}</button>
                 <div class="form-grid">
                   <mat-form-field class="span-all">
@@ -133,6 +133,9 @@
                   <mat-form-field class="span-all"><mat-label>Materials notes</mat-label><textarea matInput rows="2" formControlName="actualMaterialsNotes"></textarea></mat-form-field>
                 </div>
                 <button mat-flat-button type="submit" [disabled]="busy() || screeningBusy() || !allPhotosScreened()">Submit completion</button>
+                @if (canRequestEvidenceReview()) {
+                  <button mat-stroked-button type="button" (click)="submitCompletion(true)" [disabled]="busy() || screeningBusy()">Submit for human evidence review</button>
+                }
               </form>
             </mat-expansion-panel>
           }

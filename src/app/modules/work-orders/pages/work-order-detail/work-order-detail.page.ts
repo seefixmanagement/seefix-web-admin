@@ -24,7 +24,7 @@ import { AssignableUser, COMPLETION_UPLOAD, NEXT_STATUS } from '../../work-order
 import { ExternalDispatchComponent } from '../../components/external-dispatch/external-dispatch.component';
 import { DispatchReadinessComponent } from '../../components/dispatch-readiness/dispatch-readiness.component';
 import { DispatchPreview, WorkOrdersService } from '../../work-orders.service';
-import { DeepAIImageScreeningService, ScreeningResult, screeningPassed, screeningLabel } from '../../deepai-image-screening.service';
+import { DeepAIImageScreeningService, ScreeningResult, screeningPassed, screeningLabel, screeningReviewable } from '../../deepai-image-screening.service';
 
 const { maxFiles: MAX_FILES, maxMb: MAX_MB, maxBytes: MAX_BYTES, types: IMAGE_TYPES } = COMPLETION_UPLOAD;
 
@@ -102,6 +102,7 @@ export class WorkOrderDetailPage implements OnDestroy {
   readonly screeningBusy = signal(false);
   readonly files = signal<{ file: File; url: string; screening?: ScreeningResult }[]>([]);
   readonly allPhotosScreened = computed(() => this.files().length > 0 && this.files().every(f => screeningPassed(f.screening)));
+  readonly canRequestEvidenceReview = computed(() => this.files().some(f=>screeningReviewable(f.screening)) && this.files().every(f=>screeningPassed(f.screening)||screeningReviewable(f.screening)));
   readonly screeningLabel = screeningLabel;
 
   readonly wo = computed(() => this.data.value()?.workOrder ?? null);
@@ -322,7 +323,7 @@ export class WorkOrderDetailPage implements OnDestroy {
       if(!ok||controller.signal.aborted||workOrderId!==this.id())return;
       for(const item of this.files()){
         if(controller.signal.aborted||workOrderId!==this.id())break;
-        if(screeningPassed(item.screening))continue;
+        if(screeningPassed(item.screening) || ['quality_review','rejected','invalid'].includes(item.screening?.status??''))continue;
         const screening=await this.imageScreening.scan(item.file,controller.signal,item.screening);
         if(controller.signal.aborted||workOrderId!==this.id())break;
         this.files.update(list=>list.map(f=>f.file===item.file?{...f,screening}:f));
@@ -332,21 +333,21 @@ export class WorkOrderDetailPage implements OnDestroy {
     finally{if(this.scanController===controller){this.scanController=null;this.screeningBusy.set(false);}}
   }
 
-  async submitCompletion(): Promise<void> {
+  async submitCompletion(reviewOnly = false): Promise<void> {
     if (this.screeningBusy() || this.busy()) return;
     if (!this.files().length) return this.ui.toast('Add at least one completion photo.');
-    if (!this.allPhotosScreened()) return this.ui.toast('Every completion photo must pass DeepAI screening.');
+    if (reviewOnly ? !this.canRequestEvidenceReview() : !this.allPhotosScreened()) return this.ui.toast('Verify all photos, or explicitly request human evidence review.');
     if (this.completionForm.invalid) return this.completionForm.markAllAsTouched();
     const ok = await this.ui.confirm({
-      title: 'Submit completion?',
-      message: 'Photos and notes go to the Maintenance Supervisor for acceptance. The AI completion check is advisory.',
-      confirm: 'Submit completion',
+      title: reviewOnly?'Submit for human evidence review?':'Submit completion?',
+      message: reviewOnly?'These photos are unverified. The supervisor must independently verify completion. The images cannot authorize autonomous resolution. Retake photos where possible.':'Photos and notes go to the Maintenance Supervisor for acceptance. The AI completion check is advisory.',
+      confirm: reviewOnly?'Submit for review':'Submit completion',
     });
-    if (!ok || this.screeningBusy() || this.busy() || !this.allPhotosScreened()) return;
+    if (!ok || this.screeningBusy() || this.busy() || (reviewOnly ? !this.canRequestEvidenceReview() : !this.allPhotosScreened())) return;
     const fields = Object.fromEntries(Object.entries(this.completionForm.getRawValue()).filter(([, v]) => v !== null && v !== ''));
     const photos=this.files();
     const images = photos.map((f) => f.file);
-    await this.run(() => this.workOrders.submitCompletion(this.id(), images, { ...fields, imageDigests: photos.map(f=>f.screening!.digest) }), 'Completion submitted.', () => {
+    await this.run(() => this.workOrders.submitCompletion(this.id(), images, { ...fields, imageDigests: photos.map(f=>f.screening!.digest), ...(reviewOnly?{evidenceReviewRequested:true}:{}) }), 'Completion submitted.', () => {
       this.files().forEach((f) => URL.revokeObjectURL(f.url));
       this.files.set([]);
       this.completionForm.reset();

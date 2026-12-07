@@ -1,9 +1,10 @@
 import { Injectable } from '@angular/core';
+import { inspectImageQuality, ImageQuality, QUALITY_VERSION } from './image-quality';
 
 export const DEEPAI_UPLOAD = 'https://api.deepai.org/ai-image-detector-upload';
 export const DEEPAI_QUERY = 'https://api.deepai.org/ai-image-detector-query';
-export type ScreeningStatus = 'pending' | 'passed' | 'rejected' | 'inconclusive' | 'unavailable' | 'invalid';
-export interface ScreeningResult { status: ScreeningStatus; digest: string; detectionId: string | null; aiScore: number | null; confidence: number | null; }
+export type ScreeningStatus = 'pending' | 'passed' | 'rejected' | 'inconclusive' | 'unavailable' | 'invalid' | 'quality_review';
+export interface ScreeningResult { status: ScreeningStatus; digest: string; detectionId: string | null; aiScore: number | null; confidence: number | null; quality?: ImageQuality; }
 type Json = Record<string, unknown>;
 const obj = (v: unknown): Json => v !== null && typeof v === 'object' && !Array.isArray(v) ? v as Json : {};
 const percent = (v: unknown): number | null => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 100 ? v : null;
@@ -23,9 +24,13 @@ export function finalResult(body: unknown, current: ScreeningResult): ScreeningR
 export function screeningPassed(r: ScreeningResult | undefined): boolean {
   return r?.status === 'passed' && /^[a-f0-9]{64}$/.test(r.digest) && !!r.detectionId && percent(r.aiScore) !== null && percent(r.confidence) !== null;
 }
+export function screeningReviewable(r: ScreeningResult | undefined): boolean {
+  return !!r && /^[a-f0-9]{64}$/.test(r.digest) && ['quality_review','rejected','inconclusive','unavailable'].includes(r.status);
+}
 export function screeningLabel(r: ScreeningResult | undefined): string {
   switch (r?.status) {
     case 'passed': return 'Screening passed';
+    case 'quality_review': return 'Photo too dark or blurry — retake or review';
     case 'rejected': return 'Likely AI-generated';
     case 'invalid': return 'Invalid image';
     case 'inconclusive': return 'Inconclusive';
@@ -66,7 +71,10 @@ export class DeepAIImageScreeningService {
       const hash=await crypto.subtle.digest('SHA-256',bytes);
       current.digest=Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,'0')).join('');
       active.throwIfAborted();
-      if(previous?.digest===current.digest&&screeningPassed(previous))return previous;
+      try { current.quality=await inspectImageQuality(file,active); }
+      catch { if(active.aborted)throw Error('Cancelled');return {...current,status:'invalid'}; }
+      if(current.quality.status!=='PASS')return {...current,status:'quality_review'};
+      if(previous?.digest===current.digest&&previous.quality?.version===QUALITY_VERSION&&previous.quality.status==='PASS'&&screeningPassed(previous))return previous;
       if(previous?.digest===current.digest&&['pending','unavailable'].includes(previous.status))current.detectionId=previous.detectionId;
       if(!current.detectionId){
         const form=new FormData();form.append('image',file,'completion-photo.'+(file.type==='image/png'?'png':file.type==='image/webp'?'webp':'jpg'));

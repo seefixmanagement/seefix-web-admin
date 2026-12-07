@@ -1,4 +1,4 @@
-import { finalResult, screeningPassed, ScreeningResult } from './deepai-image-screening.service';
+import { finalResult, screeningPassed, screeningReviewable, ScreeningResult } from './deepai-image-screening.service';
 const initial: ScreeningResult={status:'pending',digest:'a'.repeat(64),detectionId:'fixture',aiScore:null,confidence:null};
 describe('DeepAI completion screening parity',()=>{
   it('matches Mobile real/pending/synthetic/invalid/inconclusive semantics',()=>{
@@ -12,3 +12,5 @@ describe('DeepAI completion screening parity',()=>{
     expect(screeningPassed({...initial,status:'passed'})).toBe(false);
   });
 });
+
+ describe('human-only review',()=>{it('never treats unverified evidence as a pass',()=>{const r={...initial,status:'quality_review' as const};expect(screeningReviewable(r)).toBe(true);expect(screeningPassed(r)).toBe(false);expect(screeningReviewable({...initial,status:'invalid'})).toBe(false);});});

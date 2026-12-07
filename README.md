@@ -157,3 +157,5 @@ Unit tests use HTTP mocks; they don't call a live API.
 ### Completion photo authenticity
 
 Web Admin uses the same DeepAI upload/query protocol as Mobile Reporter for selected completion photos. Explicit transfer confirmation precedes sequential scans; each photo must pass before submission. Unavailable/CORS/invalid/rejected results retain photos and notes for retry/replacement. The API independently checks versioned originals when enforcement is approved/enabled. Client results are not proof of authenticity and cannot authorize routing or completion. No key is embedded; only authorized programmatic provider access is supported. Provider results, privacy/retention and browser CORS require live acceptance.
+
+Completion evidence now uses a local quality-v1 check before DeepAI. Poor-quality photos are not transferred to the detector. Unverified but decodable evidence may be explicitly submitted for independent supervisor review (never as authenticated evidence or autonomous completion authorization). The API keeps its original-byte validation and server-side PASS gate. Quality heuristics are not authenticity proof.
