@@ -83,3 +83,13 @@ describe('WorkOrderDetailPage reassign form', () => {
     expect(page.assignForm.getRawValue()).toMatchObject({ assignedPartyName: 'Worker', responsibleLeadUserId: 'u-c' });
   });
 });
+
+// The optional provider verdict is not a submission prerequisite; invalid evidence is.
+it('allows an unscreened completion attachment but not a known invalid image',()=>{
+ TestBed.configureTestingModule({imports:[WorkOrderDetailPage],providers:[provideRouter([]),provideHttpClient(),provideHttpClientTesting()]});
+ const fixture=TestBed.createComponent(WorkOrderDetailPage);fixture.componentRef.setInput('id','wo1');
+ const page=fixture.componentInstance;const file=new File(['fixture'],'photo.jpg',{type:'image/jpeg'});
+ page.files.set([{file,url:''}]);expect(page.completionPhotosReady()).toBe(true);expect(page.allPhotosScreened()).toBe(false);
+ page.files.set([{file,url:'',screening:{status:'rejected',digest:'a'.repeat(64),workOrderId:'wo1'}}]);expect(page.flaggedPhotos()).toBe(true);
+ page.files.set([{file,url:'',screening:{status:'invalid',digest:'',workOrderId:'wo1'}}]);expect(page.completionPhotosReady()).toBe(false);
+});

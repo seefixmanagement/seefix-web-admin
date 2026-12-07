@@ -40,7 +40,7 @@ export function screeningLabel(r: ScreeningResult | undefined): string {
     case 'invalid':return 'Invalid image';
     case 'inconclusive':return 'Inconclusive';
     case 'unavailable':return 'Verification unavailable — retry';
-    default:return 'Awaiting verification';
+    default:return 'Not screened';
   }
 }
 /** Authenticated SEEFIX API only. No provider URL, credentials, polling or protocol in the browser. */
