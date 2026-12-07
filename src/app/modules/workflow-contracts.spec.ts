@@ -63,12 +63,13 @@ describe('workflow API contracts', () => {
     });
 
     const images = [new File(['x'], 'a.jpg', { type: 'image/jpeg' }), new File(['y'], 'b.png', { type: 'image/png' })];
-    const done = firstValueFrom(w.submitCompletion('w1', images, { repairNotes: 'Replaced breaker' }));
+    const done = firstValueFrom(w.submitCompletion('w1', [
+      {file:images[0],publicId:'img-a'}, {file:images[1]},
+    ], { repairNotes: 'Replaced breaker' }));
     const uploads = await directUploads('completion-image', [
-      { public_id: 'img-a', resource_type: 'image' },
       { public_id: 'img-b', resource_type: 'image' },
     ]);
-    expect(uploads.map((u) => ((u.body as FormData).get('file') as File).name)).toEqual(['a.jpg', 'b.png']);
+    expect(uploads.map((u) => ((u.body as FormData).get('file') as File).name)).toEqual(['b.png']);
     const sent = await call(done, 'POST', '/api/work-orders/w1/completion');
     expect(sent.body).toEqual({ repairNotes: 'Replaced breaker', imagePublicIds: ['img-a', 'img-b'] });
 
