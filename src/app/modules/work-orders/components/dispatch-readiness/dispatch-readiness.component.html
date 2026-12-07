@@ -1,12 +1,12 @@
 <div class="panel">
- <h3>Verified dispatch readiness</h3>
- <p class="muted">Record actual dependencies. Unchecked, expired or changed facts block autonomous dispatch.</p>
+ <h3>Ready to assign?</h3>
+ <p class="muted">Confirm the resources and access actually available for this work. Unconfirmed items keep it waiting.</p>
  @if(error()){<p role="alert">Readiness records unavailable. Manual workflow remains available.</p>}
  <button mat-stroked-button type="button" (click)="refresh()" [disabled]="busy()">Refresh readiness</button>
  @if(state();as s){
   @if(s.readiness){<p>Last verified {{s.readiness.VerifiedAt | date:'medium'}} · {{s.CurrentRevision?'Current order revision':'Stale order revision'}} · expires {{s.readiness.ExpiresAt | date:'medium'}}</p>}
   @if(s.Status==='PENDING_ASSIGNMENT'){
-   @if(canEditPlan()){<mat-checkbox [(ngModel)]="editPlan">Record or revise internal work plan</mat-checkbox>}
+   @if(canEditPlan()){<mat-checkbox [(ngModel)]="editPlan">Change schedule or crew size</mat-checkbox>}
    @else{<p>Procurement plan is retained from its authorized outcome.</p>}
    @if(editPlan){
     <div class="fields">
@@ -25,8 +25,8 @@
     <mat-checkbox [(ngModel)]="authorization">Required authorization verified</mat-checkbox>
    </div>
    <div class="fields">
-    <mat-form-field class="wide"><mat-label>Verification evidence / reference</mat-label><input matInput maxlength="500" [(ngModel)]="reference"></mat-form-field>
-    <mat-form-field class="wide"><mat-label>Verification expires (local time)</mat-label><input matInput type="datetime-local" [(ngModel)]="expiry"></mat-form-field>
+    <mat-form-field class="wide"><mat-label>Readiness note / reference</mat-label><input matInput maxlength="500" [(ngModel)]="reference"></mat-form-field>
+    <mat-form-field class="wide"><mat-label>Ready until (local time)</mat-label><input matInput type="datetime-local" [(ngModel)]="expiry"></mat-form-field>
    </div>
    <button mat-flat-button type="button" (click)="save()" [disabled]="!valid()">Save readiness</button>
   }@else{<p>Work order is no longer pending assignment.</p>}

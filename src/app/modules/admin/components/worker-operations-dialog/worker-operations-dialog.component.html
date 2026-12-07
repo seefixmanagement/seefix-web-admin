@@ -1,25 +1,25 @@
-<h2 mat-dialog-title>Worker qualifications and availability</h2>
+<h2 mat-dialog-title>Worker skills and availability</h2>
 <mat-dialog-content>
   <p><strong>{{ user.fullName }}</strong> · {{ user.departmentOrTrade || user.role }}</p>
-  <p class="muted">Record verified credentials and actual availability only. These records support dispatch eligibility; they do not authorize dispatch.</p>
+  <p class="muted">Choose the worker’s actual skills and available shifts. Record only skills you have verified.</p>
   @if(error()){<p role="alert" class="error">{{ error() }}</p>}
   <button mat-stroked-button (click)="refresh()" [disabled]="busy()">Refresh records</button>
   @if(loaded()){
-    <h3>Qualifications</h3>
+    <h3>Skills</h3>
     @for(q of data().qualifications;track q.SkillId){
       <div class="entry">
         <div><strong>{{ skillName(q.SkillId) }}</strong> · Level {{ q.Proficiency }}<br>{{ q.EvidenceReference }}<br>Expires {{ q.ExpiresAt | date:'medium' }} @if(q.RevokedAt){ · Revoked }</div>
         <div><button mat-button (click)="edit(q)" [disabled]="busy()">Edit</button><button mat-button (click)="revokeQualification(q)" [disabled]="busy() || !!q.RevokedAt">Revoke</button></div>
       </div>
-    }@empty{<p>No verified qualifications recorded.</p>}
+    }@empty{<p>No skills recorded.</p>}
     <div class="fields">
       <mat-form-field><mat-label>Skill</mat-label><mat-select [(ngModel)]="skillId">@for(s of activeSkills();track s.id){<mat-option [value]="s.id">{{ s.name }}</mat-option>}</mat-select></mat-form-field>
       <mat-form-field><mat-label>Proficiency</mat-label><mat-select [(ngModel)]="proficiency">@for(n of [1,2,3,4,5];track n){<mat-option [value]="n">{{ n }}</mat-option>}</mat-select></mat-form-field>
-      <mat-form-field class="wide"><mat-label>Evidence reference</mat-label><input matInput maxlength="500" [(ngModel)]="evidence" placeholder="Verified qualification record"></mat-form-field>
+      <mat-form-field class="wide"><mat-label>Skill confirmation / reference</mat-label><input matInput maxlength="500" [(ngModel)]="evidence" placeholder="How the skill was confirmed"></mat-form-field>
       <mat-form-field class="wide"><mat-label>Expires (local time)</mat-label><input matInput type="datetime-local" [(ngModel)]="expiry"></mat-form-field>
     </div>
-    <button mat-flat-button (click)="saveQualification()" [disabled]="busy() || !qualificationValid()">Save qualification</button>
-    <h3>Approved shifts / availability windows</h3>
+    <button mat-flat-button (click)="saveQualification()" [disabled]="busy() || !qualificationValid()">Save skill</button>
+    <h3>Available shifts</h3>
     @for(a of data().availability;track a.Id){
       <div class="entry"><span>{{ a.AvailableFrom | date:'medium' }} – {{ a.AvailableUntil | date:'medium' }} @if(a.RevokedAt){ · Revoked }</span><button mat-button (click)="revokeAvailability(a)" [disabled]="busy() || !!a.RevokedAt">Revoke</button></div>
     }@empty{<p>No availability windows recorded.</p>}

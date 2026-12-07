@@ -104,6 +104,8 @@ export class WorkOrderDetailPage implements OnDestroy {
   readonly allPhotosScreened = computed(() => this.files().length > 0 && this.files().every(f => f.screening?.workOrderId===this.id()&&screeningPassed(f.screening)));
   readonly canRequestEvidenceReview = computed(() => this.files().some(f=>screeningReviewable(f.screening)) && this.files().every(f=>f.screening?.workOrderId===this.id()&&(screeningPassed(f.screening)||screeningReviewable(f.screening))));
   readonly screeningLabel = screeningLabel;
+  readonly completionPhotosReady = computed(() => this.files().length > 0 && this.files().every(f => f.screening?.status!=='invalid'));
+  readonly flaggedPhotos = computed(() => this.files().some(f => ['rejected','inconclusive','quality_review'].includes(f.screening?.status??'')));
 
   readonly wo = computed(() => this.data.value()?.workOrder ?? null);
   readonly status = computed(() => this.wo()?.['Status'] as string | undefined);
@@ -336,18 +338,22 @@ export class WorkOrderDetailPage implements OnDestroy {
   async submitCompletion(reviewOnly = false): Promise<void> {
     if (this.screeningBusy() || this.busy()) return;
     if (!this.files().length) return this.ui.toast('Add at least one completion photo.');
-    if (reviewOnly ? !this.canRequestEvidenceReview() : !this.allPhotosScreened()) return this.ui.toast('Verify all photos, or explicitly request human evidence review.');
+    if (!this.completionPhotosReady()) return this.ui.toast('Replace invalid photos before submitting.');
+    reviewOnly = reviewOnly || this.flaggedPhotos();
     if (this.completionForm.invalid) return this.completionForm.markAllAsTouched();
     const ok = await this.ui.confirm({
       title: reviewOnly?'Submit for human evidence review?':'Submit completion?',
       message: reviewOnly?'These photos are unverified. The supervisor must independently verify completion. The images cannot authorize autonomous resolution. Retake photos where possible.':'Photos and notes go to the Maintenance Supervisor for acceptance. The AI completion check is advisory.',
       confirm: reviewOnly?'Submit for review':'Submit completion',
     });
-    if (!ok || this.screeningBusy() || this.busy() || (reviewOnly ? !this.canRequestEvidenceReview() : !this.allPhotosScreened())) return;
+    if (!ok || this.screeningBusy() || this.busy() || !this.completionPhotosReady()) return;
     const fields = Object.fromEntries(Object.entries(this.completionForm.getRawValue()).filter(([, v]) => v !== null && v !== ''));
     const photos=this.files();
     const images = photos.map(f => ({file:f.file,publicId:f.screening?.publicId}));
-    await this.run(() => this.workOrders.submitCompletion(this.id(), images, { ...fields, imageDigests: photos.map(f=>f.screening!.digest), ...(reviewOnly?{evidenceReviewRequested:true}:{}) }), 'Completion submitted.', () => {
+    const imageDigests = await Promise.all(photos.map(async f => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await f.file.arrayBuffer())),b=>b.toString(16).padStart(2,'0')).join('')));
+    if(photos.some((f,i)=>f.screening?.digest && f.screening.digest!==imageDigests[i])) return this.ui.toast('Photo changed. Remove and attach it again.');
+    if(this.files()!==photos||this.busy()||this.screeningBusy())return;
+    await this.run(() => this.workOrders.submitCompletion(this.id(), images, { ...fields, imageDigests, ...(reviewOnly?{evidenceReviewRequested:true}:{}) }), 'Completion submitted.', () => {
       this.files().forEach((f) => URL.revokeObjectURL(f.url));
       this.files.set([]);
       this.completionForm.reset();

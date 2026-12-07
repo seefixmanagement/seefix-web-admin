@@ -120,8 +120,8 @@
                     </figure>
                   }
                 </div>
-                <p class="muted">Photos are checked locally for image quality, then screened through the SEEFIX API using DeepAI. Retake rejected or blurry photos where possible; unverified evidence may be submitted for independent human review only.</p>
-                <button mat-stroked-button type="button" (click)="verifyPhotos()" [disabled]="screeningBusy() || busy() || !files().length || allPhotosScreened()">{{ screeningBusy() ? 'Verifying photos…' : 'Verify / retry photos' }}</button>
+                <p class="muted">Optional authenticity check: choosing Check photos sends image bytes to DeepAI through SEEFIX. Avoid sensitive content. You can submit without checking; flagged photos require independent review.</p>
+                <button mat-stroked-button type="button" (click)="verifyPhotos()" [disabled]="screeningBusy() || busy() || !files().length || allPhotosScreened()">{{ screeningBusy() ? 'Verifying photos…' : 'Check photos (optional)' }}</button>
                 <div class="form-grid">
                   <mat-form-field class="span-all">
                     <mat-label>Repair notes (required)</mat-label>
@@ -132,7 +132,7 @@
                   <mat-form-field><mat-label>Actual duration (days)</mat-label><input matInput type="number" formControlName="actualDurationDays" /></mat-form-field>
                   <mat-form-field class="span-all"><mat-label>Materials notes</mat-label><textarea matInput rows="2" formControlName="actualMaterialsNotes"></textarea></mat-form-field>
                 </div>
-                <button mat-flat-button type="submit" [disabled]="busy() || screeningBusy() || !allPhotosScreened()">Submit completion</button>
+                <button mat-flat-button type="submit" [disabled]="busy() || screeningBusy() || !completionPhotosReady()">Submit completion</button>
                 @if (canRequestEvidenceReview()) {
                   <button mat-stroked-button type="button" (click)="submitCompletion(true)" [disabled]="busy() || screeningBusy()">Submit for human evidence review</button>
                 }
