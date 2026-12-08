@@ -30,4 +30,12 @@ describe('Automation control release gates',()=>{
   put.mockReturnValueOnce(throwError(()=>new Error('not enabled')));await component.save();
   expect(component.current()?.control.Mode).toBe('SHADOW');expect(component.busy()).toBe(false);expect(TestBed.inject(UiService).error).toHaveBeenCalled();
  });
+ it('shows assigned inspection progress without counting it as a review exception',()=>{
+  const base={Id:'1',TaskType:'ROUTING',EntityId:'r',Priority:50,Attempts:1,LastReason:'Qualified inspection assigned; awaiting findings.',UpdatedAt:'2026-12-08T00:00:00Z',LeaseUntil:null};
+  component.jobs.set({counts:[{Status:'AWAITING_INSPECTION',count:1},{Status:'HUMAN_REVIEW_REQUIRED',count:1}],items:[{...base,Status:'AWAITING_INSPECTION'},{...base,Id:'2',Status:'HUMAN_REVIEW_REQUIRED',LastReason:'Inspection findings submitted; supervisor review required.'}]});
+  expect(component.exceptionCount()).toBe(1);
+  expect(component.jobStatus('AWAITING_INSPECTION')).toBe('Awaiting inspection findings');
+  component.jobFilter.set('exceptions');expect(component.visibleJobs().map(j=>j.Id)).toEqual(['2']);
+  component.jobFilter.set('inspection');expect(component.visibleJobs().map(j=>j.Id)).toEqual(['1']);
+ });
 });
