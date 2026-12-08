@@ -10,7 +10,6 @@ import { MatExpansionModule } from '@angular/material/expansion';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
-import { MatSelectModule } from '@angular/material/select';
 import { Observable, firstValueFrom } from 'rxjs';
 import { SessionService } from '@app/core/auth/session.service';
 import { Row } from '@app/core/models/api.model';
@@ -27,7 +26,7 @@ import { ProcurementService } from '../../procurement.service';
   selector: 'app-handoff-detail-page',
   imports: [SearchSelectComponent, SelectOptionsPipe, 
     DatePipe, RouterLink, ReactiveFormsModule, MatButtonModule, MatDatepickerModule, MatExpansionModule, MatFormFieldModule, MatIconModule,
-    MatInputModule, MatSelectModule, ...SHARED_IMPORTS,
+    MatInputModule, ...SHARED_IMPORTS,
   ],
   providers: [provideNativeDateAdapter()],
   templateUrl: './handoff-detail.page.html',
@@ -41,6 +40,7 @@ export class HandoffDetailPage {
   readonly session = inject(SessionService);
   readonly id = input.required<string>();
   readonly documentTypes = DOCUMENT_TYPES;
+  documentTypeOptions(){return this.documentTypes.map(value=>({value,label:value.replaceAll('_',' ').toLowerCase().replace(/^./,c=>c.toUpperCase()),disabled:value==='CLARIFICATION_ATTACHMENT'&&!this.data.value()?.clarifications.length}));}
   readonly executionTypes = EXECUTION_TYPES;
 
   readonly data = load(() => this.procurement.handoff(this.id()));
