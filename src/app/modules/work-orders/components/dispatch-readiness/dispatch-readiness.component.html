@@ -16,7 +16,7 @@
     </div>
    }
    @if(canEditPlan()&&s.departmentSchemaReady){
-    <mat-form-field><mat-label>Required department / trade</mat-label><mat-select [(ngModel)]="department"><mat-option [value]="null">Any qualified department</mat-option>@for(d of s.departments??[];track d){<mat-option [value]="d">{{d}}</mat-option>}</mat-select></mat-form-field>
+    <app-search-select label="Required department / trade" [(ngModel)]="department" [options]="s.departments | selectOptions" emptyLabel="Any qualified department" />
    }
    <div class="checks">
     <mat-checkbox [(ngModel)]="materials">Materials available</mat-checkbox>
