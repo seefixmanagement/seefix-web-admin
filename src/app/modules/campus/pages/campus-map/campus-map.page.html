@@ -31,15 +31,7 @@
   }
   <app-search-select label="Status" [ngModel]="filter().status" (ngModelChange)="setFilter('status', $event)" [options]="statuses() | selectOptions:'':'':true" emptyLabel="All statuses" />
   <app-search-select label="Category" [ngModel]="filter().category" (ngModelChange)="setFilter('category', $event)" [options]="categories() | selectOptions" emptyLabel="All categories" />
-  <mat-form-field subscriptSizing="dynamic">
-    <mat-label>Urgency</mat-label>
-    <mat-select [ngModel]="filter().urgency" (ngModelChange)="setFilter('urgency', $event)">
-      <mat-option [value]="null">All urgencies</mat-option>
-      @for (u of urgencies(); track u) {
-        <mat-option [value]="u">{{ u }}</mat-option>
-      }
-    </mat-select>
-  </mat-form-field>
+  <app-search-select label="Urgency" [ngModel]="filter().urgency" (ngModelChange)="setFilter('urgency', $event)" [options]="urgencies() | selectOptions" emptyLabel="All urgencies" />
   @if (filtering()) {
     <button mat-button (click)="clearFilters()"><mat-icon>filter_alt_off</mat-icon>Clear filters</button>
   }
