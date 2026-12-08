@@ -31,9 +31,9 @@ export class SelectOptionsPipe implements PipeTransform {
    <mat-label>{{label()}}</mat-label>
    <input matInput [matAutocomplete]="optionsPanel" [value]="display()" [disabled]="disabled()||formDisabled()" (focus)="begin()" (input)="filter($event)" (blur)="touch()" placeholder="Search or select" [attr.aria-required]="required()"/>
    <mat-icon matIconSuffix>search</mat-icon>
-   <mat-autocomplete #optionsPanel="matAutocomplete" [displayWith]="format" [requireSelection]="true" (optionSelected)="choose($event.option.value)" (closed)="end()">
+   <mat-autocomplete #optionsPanel="matAutocomplete" [displayWith]="formatOption" [requireSelection]="true" (optionSelected)="choose($event.option.value.value)" (closed)="end()">
      @for(o of filtered();track $index){
-       <mat-option [value]="o.value" [disabled]="!!o.disabled"><span class="option-label">{{o.label}}</span></mat-option>
+       <mat-option [value]="o" [disabled]="!!o.disabled"><span class="option-label">{{o.label}}</span></mat-option>
      }@empty{<mat-option disabled>No matching options</mat-option>}
    </mat-autocomplete>
    @if(hint() || selectedLabel()){<mat-hint>{{hint() || selectedLabel()}}</mat-hint>}
@@ -56,6 +56,7 @@ export class SearchSelectComponent implements ControlValueAccessor {
  readonly selectedLabel=computed(()=>this.format(this.value()));
  readonly display=computed(()=>this.searching()?this.query():this.selectedLabel());
  readonly filtered=computed(()=>{const q=this.query().trim().toLocaleLowerCase();return this.all().filter(o=>!q||o.label.toLocaleLowerCase().includes(q));});
+ readonly formatOption=(v:SelectOption|null):string=>v?.label??'';
  readonly format=(v:unknown):string=>this.all().find(o=>Object.is(o.value,v))?.label??(v==null||v===''?'':String(v));
  private change:(v:unknown)=>void=()=>{};
  private touched:()=>void=()=>{};
