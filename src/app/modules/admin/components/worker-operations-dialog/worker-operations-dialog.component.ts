@@ -1,3 +1,4 @@
+import { SearchSelectComponent, SelectOptionsPipe } from '@app/shared/components/search-select/search-select.component';
 import { DatePipe } from '@angular/common';
 import { Component, inject, signal, computed } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -19,7 +20,7 @@ interface Operations { qualifications: Qualification[]; availability: Availabili
 
 @Component({
  selector:'app-worker-operations-dialog',
- imports:[DatePipe,FormsModule,MatDialogModule,MatButtonModule,MatFormFieldModule,MatInputModule,MatSelectModule,LocalDatetimePickerComponent],
+ imports: [SearchSelectComponent, SelectOptionsPipe, DatePipe,FormsModule,MatDialogModule,MatButtonModule,MatFormFieldModule,MatInputModule,MatSelectModule,LocalDatetimePickerComponent],
  templateUrl:'./worker-operations-dialog.component.html',
  styles:[`:host{display:block} .fields{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr))} .entry{display:flex;align-items:center;justify-content:space-between;gap:12px;border-top:1px solid var(--mat-sys-outline-variant,#ddd);padding:8px 0} .wide{grid-column:1/-1} .error{color:var(--mat-sys-error,#b3261e)} .muted{opacity:.75}`],
 })
