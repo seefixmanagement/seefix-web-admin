@@ -1,36 +1,70 @@
-<section class="panel" aria-label="Maintenance workflow queue and automation control">
- <h2>Workflow automation</h2>
- @if(error()){<p role="alert">Queue or control data unavailable. The existing manual Action Center remains available.</p>}
+<section class="automation" aria-label="Workflow automation">
+ <div class="section-head"><div><h2>Workflow automation</h2><p class="muted">Manage automatic maintenance and monitor processing.</p></div><button mat-stroked-button (click)="refresh()" [disabled]="busy()"><mat-icon>refresh</mat-icon>Refresh</button></div>
+ @if(error()){<p role="alert" class="alert">Automation status unavailable. Manual tasks remain available in the Tasks tab.</p>}
  @if(current();as state){
-  <p>Mode: <strong>{{displayedMode()}}</strong> · Worker connection: {{state.machineExecutionAvailable?'Configured':'Not configured'}}</p>
-  <p class="muted">Automatic mode handles routine internal maintenance. Unsafe, uncertain or unready work stays in the Action Center for review.</p>
-  <div class="controls">
-   <mat-form-field><mat-label>Maintenance mode</mat-label><mat-select [(ngModel)]="mode">@for(m of modes;track m){<mat-option [value]="m">{{m==='AUTOMATIC'?'Automatic':'Manual'}}</mat-option>}</mat-select></mat-form-field>
-   <button mat-flat-button [disabled]="!canSave()" (click)="save()">Apply mode</button>
-   <button mat-stroked-button [disabled]="busy()" (click)="save(true)">Pause automation</button>
+  <div class="overview">
+   <section class="panel"><h3>Maintenance mode</h3><p><strong class="status">{{displayedMode()}}</strong></p>
+    <p class="muted">Automatic mode can assign eligible routine work and qualified inspections. Safety and repair authorization rules remain in effect.</p>
+    <div class="controls"><mat-form-field><mat-label>Maintenance mode</mat-label><mat-select [(ngModel)]="mode"><mat-option value="MANUAL">Manual</mat-option><mat-option value="AUTOMATIC">Automatic</mat-option></mat-select></mat-form-field>
+    <button mat-flat-button [disabled]="!canSave() || mode===state.automationMode" (click)="save()">Apply mode</button>
+    @if(state.automationMode==='AUTOMATIC' || state.control.Mode==='AUTONOMOUS'){<button mat-stroked-button [disabled]="busy()" (click)="save(true)">Pause automation</button>}</div>
+   </section>
+   <section class="panel"><h3>System health</h3><p class="muted">Worker connection and most recent service heartbeat.</p>
+    <p>Machine execution: <strong>{{state.machineExecutionAvailable?'Configured':'Not configured'}}</strong></p>
+    @for(w of workers();track w.lane){<div class="health-row"><span>{{w.lane | humanize}} service</span><span class="status" [class.good]="w.row?.Recent && w.row?.Status!=='ERROR'" [class.warn]="!w.row?.Recent || w.row?.Status==='ERROR'">{{!w.row?'No heartbeat':!w.row.Recent?'Offline / stale':w.row.Status==='ERROR'?'Error':'Online'}}</span></div>}
+    <button mat-button (click)="showHistory.set(!showHistory())">{{showHistory()?'Hide worker history':'View worker history'}}<mat-icon>{{showHistory()?'expand_less':'open_in_new'}}</mat-icon></button>
+   </section>
   </div>
- }@else if(!error()){<p>Loading automation controls…</p>}
- @if(jobs();as queue){
-  <h3>Maintenance exceptions</h3>
-  <div class="counts">@for(item of queue.counts;track item.Status){<div class="count">{{item.Status}} <strong>{{item.count}}</strong></div>}@empty{<p>No jobs recorded.</p>}</div>
-  <details><summary>Worker connection details</summary>
-  @for(w of queue.workers??[];track w.WorkerId){<p><strong>{{w.Lane}} · {{w.Recent?'Recent':'Stale'}}</strong> · {{w.Status}} · {{w.LastSeenAt | date:'medium'}} · last pass {{w.DurationMs??'—'}} ms · processed {{w.Processed}}</p>}@empty{<p>No Worker heartbeat recorded.</p>}
-  </details><h3>Recent safety escalations</h3>
-  @for(s of queue.safety??[];track s.Id){<p>{{s.ReportNo}} · {{s.Signal==='REPORTER_TEXT'?'Unverified reported concern':'Assessed critical concern'}} · {{s.CreatedAt | date:'medium'}}</p>}@empty{<p>No safety escalations recorded.</p>}
-  <mat-checkbox [(ngModel)]="exceptionsOnly">Show exceptions only</mat-checkbox>
-  <div class="jobs">
-   @for(j of visibleJobs();track j.Id){
-    <div class="job"><strong>{{j.TaskType}} · {{j.Status}}</strong><span>{{j.EntityId}}</span><span>{{j.LastReason || 'Awaiting processing'}}</span><small>{{j.UpdatedAt | date:'medium'}} @if(j.LeaseUntil){ · Lease until {{j.LeaseUntil | date:'medium'}}}</small></div>
-   }
-  </div>
+ }@else if(!error()){<p>Loading automation settings…</p>}
+ @if(showHistory()){
+  <section class="panel history"><div class="section-head"><div><h3>Worker heartbeat history</h3><p class="muted">Recent service instances, not maintenance work orders or detailed application logs. Old instances can remain stale after restart.</p></div><button mat-button (click)="showHistory.set(false)">Close</button></div>
+   <div class="table-wrap"><table><thead><tr><th>Service</th><th>Connection</th><th>State</th><th>Last seen</th><th>Last pass</th><th>Processed</th></tr></thead><tbody>
+   @for(w of jobs()?.workers??[];track w.WorkerId){<tr><td>{{w.Lane | humanize}}</td><td>{{w.Recent?'Recent':'Stale'}}</td><td>{{w.Status|humanize}}</td><td>{{w.LastSeenAt|date:'medium'}}</td><td>{{w.DurationMs??'—'}} ms</td><td>{{w.Processed}}</td></tr>}@empty{<tr><td colspan="6">No heartbeat records.</td></tr>}
+   </tbody></table></div>
+  </section>
  }
- <h3>Image evidence review</h3>
- <p class="muted">Review metadata and record a verifiable disposition. This cannot change the original detector verdict.</p>
- <button mat-stroked-button type="button" (click)="refreshEvidence()">Refresh evidence queue</button>
- @if(evidenceError()){<p role="alert">Evidence review unavailable.</p>}
- @if(evidenceAvailable()){
- <div class="controls"><mat-form-field class="wide"><mat-label>Non-pass evidence check</mat-label><mat-select [(ngModel)]="selectedEvidence">@for(e of evidence();track e.Id){<mat-option [value]="e.Id">{{e.Id}} · {{e.Purpose}} · {{e.Status}} · {{e.Disposition||'Unreviewed'}}</mat-option>}</mat-select></mat-form-field>
- <mat-form-field><mat-label>Disposition</mat-label><mat-select [(ngModel)]="disposition">@for(d of ['REPLACE_REQUIRED','PROVIDER_RETRY','REFER_TO_SUPERVISOR'];track d){<mat-option [value]="d">{{d}}</mat-option>}</mat-select></mat-form-field>
- <mat-form-field class="wide"><mat-label>Verification reference</mat-label><input matInput maxlength="500" [(ngModel)]="evidenceReference"></mat-form-field><button mat-flat-button [disabled]="busy()||!selectedEvidence||!evidenceReference.trim()" (click)="reviewEvidence()">Record review</button></div>
- }
+ <mat-tab-group preserveContent>
+  <mat-tab [label]="'Workflow activity ('+exceptionCount()+')'">
+   <section class="tab-body">
+    <h3>Workflow activity</h3><p class="muted">Track automated processing, blocked work and completed jobs. Showing the latest 50 records.</p>
+    <div class="counts">@for(c of jobs()?.counts??[];track c.Status){<div class="metric"><span>{{jobStatus(c.Status)}}</span><strong>{{c.count}}</strong></div>}</div>
+    <div class="toolbar"><mat-radio-group aria-label="Activity filter" [ngModel]="jobFilter()" (ngModelChange)="jobFilter.set($event)"><mat-radio-button value="exceptions">Needs attention</mat-radio-button><mat-radio-button value="all">All activity</mat-radio-button></mat-radio-group>
+     <mat-form-field><mat-label>Search activity</mat-label><input matInput [ngModel]="jobSearch()" (ngModelChange)="jobSearch.set($event)"><mat-icon matSuffix>search</mat-icon></mat-form-field>
+    </div>
+    <div class="table-wrap"><table><thead><tr><th>Reference</th><th>Activity</th><th>Status</th><th>Reason / next step</th><th>Updated</th></tr></thead><tbody>
+    @for(j of visibleJobs();track j.Id){<tr><td><a [routerLink]="jobLink(j)">{{j.ReferenceNo || 'View record'}}</a></td><td>{{j.TaskType|humanize}}</td><td><span class="status" [class.warn]="j.Status==='FAILED'||j.Status==='HUMAN_REVIEW_REQUIRED'">{{jobStatus(j.Status)}}</span></td><td>{{jobReason(j)}}</td><td>{{j.UpdatedAt|date:'medium'}}</td></tr>}@empty{<tr><td colspan="5" class="empty">No matching workflow activity.</td></tr>}
+    </tbody></table></div>
+   </section>
+  </mat-tab>
+  <mat-tab label="Safety alerts">
+   <section class="tab-body"><h3>Recent safety escalations</h3><p class="muted">Reported and AI-assessed safety concerns. Review the linked report; an alert is not a technical safety certification. Showing the latest 20 alerts.</p>
+    <div class="table-wrap"><table><thead><tr><th>Report</th><th>Concern</th><th>Recorded</th><th>Action</th></tr></thead><tbody>
+    @for(s of jobs()?.safety??[];track s.Id){<tr><td>{{s.ReportNo}}</td><td><span class="status warn">{{s.Signal==='REPORTER_TEXT'?'Unverified reported concern':'Assessed critical concern'}}</span></td><td>{{s.CreatedAt|date:'medium'}}</td><td><a mat-button [routerLink]="['/reports',s.ReportId]">Open report</a></td></tr>}@empty{<tr><td colspan="4" class="empty">No safety escalations recorded.</td></tr>}
+    </tbody></table></div>
+   </section>
+  </mat-tab>
+  <mat-tab label="Evidence reviews">
+   <section class="tab-body"><div class="section-head"><div><h3>Image evidence review</h3><p class="muted">Review non-pass screening results. Recording a disposition does not change the original verdict.</p></div><button mat-stroked-button (click)="refreshEvidence()" [disabled]="busy()">Refresh evidence</button></div>
+    @if(evidenceError()){<p role="alert" class="alert">Evidence review unavailable.</p>}
+    @else if(evidenceAvailable()){
+     <div class="evidence-layout"><section class="panel"><h3>Evidence records</h3><app-search-select label="Find an evidence check" [ngModel]="selectedEvidence" (ngModelChange)="selectEvidence($event)" [options]="evidenceOptions()" [disabled]="busy()" />
+      <div class="table-wrap"><table><thead><tr><th>Check</th><th>Verdict</th><th>Reviewed</th></tr></thead><tbody>
+      @for(e of evidence();track e.Id){<tr [class.selected]="selectedEvidence===e.Id"><td><button mat-button (click)="selectEvidence(e.Id)" [disabled]="busy()">#{{e.Id}}</button><span class="sub">{{e.Purpose|humanize}} · {{e.CheckedAt|date:'short'}}</span></td><td>{{e.Status|humanize}}</td><td>{{e.Disposition?'Yes':'No'}}</td></tr>}@empty{<tr><td colspan="3">No non-pass checks recorded.</td></tr>}
+      </tbody></table></div></section>
+      <section class="panel"><h3>Record a review</h3>
+       @if(selectedCheck();as e){
+        <p><strong>Check #{{e.Id}}</strong> · {{e.Status|humanize}}</p><p class="sub">Asset: {{e.PublicId}}</p>
+        @if(e.Disposition){<p>Previous decision: {{e.Disposition|humanize}}</p><p class="sub">{{e.EvidenceReference}}</p>}
+        <p>Choose a disposition</p><mat-radio-group class="radio-stack" [(ngModel)]="disposition" aria-label="Evidence disposition">
+         @for(d of dispositions;track d.value){<mat-radio-button [value]="d.value">{{d.label}}<span class="sub">{{d.description}}</span></mat-radio-button>}
+        </mat-radio-group>
+        <mat-form-field class="full-width"><mat-label>Verification reference</mat-label><textarea matInput maxlength="500" rows="3" [(ngModel)]="evidenceReference" placeholder="Record the actual evidence or verification reference"></textarea></mat-form-field>
+        @if(!disposition || !evidenceReference.trim()){<p class="muted">Choose a disposition and enter a verification reference to enable recording.</p>}
+        <button mat-flat-button [disabled]="busy()||!disposition||!evidenceReference.trim()" (click)="reviewEvidence()">Record review</button>
+       }@else{<p class="empty">Select an evidence record to view its details and record a review.</p>}
+      </section></div>
+    }@else{<p>Evidence queue is loading or unavailable.</p>}
+   </section>
+  </mat-tab>
+ </mat-tab-group>
 </section>
