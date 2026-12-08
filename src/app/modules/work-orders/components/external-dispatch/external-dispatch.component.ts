@@ -1,3 +1,4 @@
+import { LocalDatetimePickerComponent } from '@app/shared/components/local-datetime-picker/local-datetime-picker.component';
 import { Component, inject, input, output, OnInit, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -11,7 +12,7 @@ import { firstValueFrom } from 'rxjs';
 interface Delivery {Id:string;InternalLeadUserId?:string|null;Status:'PENDING_DELIVERY'|'DELIVERED'|'ACKNOWLEDGED';CoordinatorUserId:string;DeliveryChannel:string;DeliveredAt:string|null;DeliveryReference:string|null;AcknowledgedAt:string|null;AcknowledgmentReference:string|null}
 interface Coordination {CoordinatorUserId:string;DeliveryChannel:string;EvidenceReference:string;ExpiresAt:string;WorkOrderUpdatedAt:string}
 interface Setup {order:{Status:string;UpdatedAt:string};coordination:Coordination|null;users:{id:string;name:string;role:string}[]}
-@Component({selector:'app-external-dispatch',imports:[DatePipe,FormsModule,MatButtonModule,MatFormFieldModule,MatInputModule,MatSelectModule],templateUrl:'./external-dispatch.component.html',styles:[`:host{display:block;margin:12px 0}.panel{padding:12px;border:1px solid var(--mat-sys-outline-variant,#ccc);border-radius:8px}.fields{display:grid;gap:8px}.muted{opacity:.75}`]})
+@Component({selector:'app-external-dispatch',imports:[LocalDatetimePickerComponent,DatePipe,FormsModule,MatButtonModule,MatFormFieldModule,MatInputModule,MatSelectModule],templateUrl:'./external-dispatch.component.html',styles:[`:host{display:block;margin:12px 0}.panel{padding:12px;border:1px solid var(--mat-sys-outline-variant,#ccc);border-radius:8px}.fields{display:grid;gap:8px}.muted{opacity:.75}`]})
 export class ExternalDispatchComponent implements OnInit {
  readonly orderId=input.required<string>();readonly status=input.required<string>();readonly supervisor=input(false);readonly changed=output<void>();
  private readonly api=inject(ApiService);private readonly ui=inject(UiService);
