@@ -1,3 +1,4 @@
+import { SearchSelectComponent, SelectOptionsPipe } from '@app/shared/components/search-select/search-select.component';
 import { Component, inject, input, output, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -8,10 +9,11 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { ApiService } from '@app/core/http/api.service';
 import { UiService } from '@app/shared/services/ui.service';
+import { LocalDatetimePickerComponent } from '@app/shared/components/local-datetime-picker/local-datetime-picker.component';
 import { firstValueFrom } from 'rxjs';
 interface Proposal {action:string;reason:string;sourceRevision?:string;ruleIds:string[];facts:Record<string,unknown>;policy?:{VerificationMode:string}|null}
 interface State {proposal:Proposal;inspectors?:{id:string;name:string}[]}
-@Component({selector:'app-maintenance-decision',imports:[FormsModule,MatButtonModule,MatCheckboxModule,MatExpansionModule,MatFormFieldModule,MatInputModule,MatSelectModule],templateUrl:'./maintenance-decision.component.html',styles:[`:host{display:block;margin-bottom:12px}.fields{display:grid;gap:8px}.fact{display:flex;justify-content:space-between;gap:8px}.muted{opacity:.75}`]})
+@Component({selector:'app-maintenance-decision',imports: [SearchSelectComponent, SelectOptionsPipe, LocalDatetimePickerComponent,FormsModule,MatButtonModule,MatCheckboxModule,MatExpansionModule,MatFormFieldModule,MatInputModule,MatSelectModule],templateUrl:'./maintenance-decision.component.html',styles:[`:host{display:block;margin-bottom:12px}.fields{display:grid;gap:8px}.fact{display:flex;justify-content:space-between;gap:8px}.muted{opacity:.75}`]})
 export class MaintenanceDecisionComponent implements OnInit{
  readonly entityId=input.required<string>();readonly phase=input.required<'ROUTING'|'COMPLETION'>();readonly supervisor=input(false);readonly changed=output<void>();
  private readonly api=inject(ApiService);private readonly ui=inject(UiService);
