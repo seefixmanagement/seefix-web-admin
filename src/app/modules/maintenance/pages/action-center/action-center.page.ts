@@ -2,6 +2,8 @@ import { DatePipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { catchError, exhaustMap, map, of, timer } from 'rxjs';
+import { MatTabsModule } from '@angular/material/tabs';
+import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatSortModule } from '@angular/material/sort';
@@ -20,7 +22,7 @@ import { ACTION_CENTER, MaintenanceService } from '../../maintenance.service';
 /** Default order is the API's business ranking (priority, then age). */
 @Component({
   selector: 'app-action-center-page',
-  imports: [KnowledgeManagementComponent, AutomationControlComponent, DatePipe, DataTableComponent, MatButtonModule, MatIconModule, MatSortModule, MatTableModule, ...SHARED_IMPORTS],
+  imports: [MatTabsModule, MatButtonToggleModule, KnowledgeManagementComponent, AutomationControlComponent, DatePipe, DataTableComponent, MatButtonModule, MatIconModule, MatSortModule, MatTableModule, ...SHARED_IMPORTS],
   templateUrl: './action-center.page.html',
   styleUrl: './action-center.page.scss',
 })
