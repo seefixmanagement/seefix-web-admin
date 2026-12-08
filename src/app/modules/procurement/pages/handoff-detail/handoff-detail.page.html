@@ -78,14 +78,7 @@
               @for (f of files(); track $index) { <div>{{ f.name }}</div> }
               @if (progress()) { <p role="status">{{ progress() }}</p> }
             </div>
-            <mat-form-field>
-              <mat-label>Document type</mat-label>
-              <mat-select formControlName="documentType">
-                @for (t of documentTypes; track t) {
-                  <mat-option [value]="t" [disabled]="t === 'CLARIFICATION_ATTACHMENT' && !data.value()!.clarifications.length">{{ t | humanize }}</mat-option>
-                }
-              </mat-select>
-            </mat-form-field>
+            <app-search-select label="Document type" formControlName="documentType" [options]="documentTypeOptions()" />
             <app-search-select label="For clarification" formControlName="clarificationId" [disabled]="!data.value()!.clarifications.length || busy()" [options]="data.value()!.clarifications | selectOptions:'Id':'Question'" emptyLabel="None" [emptyValue]="''" />
             <div class="span-all"><button mat-stroked-button type="submit" [disabled]="busy() || !files().length || (docForm.controls.documentType.value === 'CLARIFICATION_ATTACHMENT' && !docForm.controls.clarificationId.value)">Upload</button></div>
           </form>
@@ -113,14 +106,7 @@
               <p class="muted">{{ openClarifications() }} open clarification(s) must be answered first.</p>
             }
             <form [formGroup]="outcomeForm" (ngSubmit)="recordOutcome()" class="form-grid">
-              <mat-form-field>
-                <mat-label>Execution type</mat-label>
-                <mat-select formControlName="executionType">
-                  @for (t of executionTypes; track t) {
-                    <mat-option [value]="t">{{ t | humanize }}</mat-option>
-                  }
-                </mat-select>
-              </mat-form-field>
+              <app-search-select label="Execution type" formControlName="executionType" [options]="executionTypes | selectOptions:'':'':true" />
               <mat-form-field><mat-label>Assigned party</mat-label><input matInput formControlName="assignedPartyName" /></mat-form-field>
               <mat-form-field><mat-label>Responsible lead name</mat-label><input matInput formControlName="responsibleLeadName" /></mat-form-field>
               <mat-form-field><mat-label>Lead contact</mat-label><input matInput formControlName="responsibleLeadContact" /></mat-form-field>
