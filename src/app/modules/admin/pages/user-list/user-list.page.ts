@@ -1,3 +1,4 @@
+import { SearchSelectComponent } from '@app/shared/components/search-select/search-select.component';
 import { ApiService } from '@app/core/http/api.service';
 import { DatePipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
@@ -6,7 +7,6 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
-import { MatSelectModule } from '@angular/material/select';
 import { MatSortModule } from '@angular/material/sort';
 import { MatTableModule } from '@angular/material/table';
 import { useDataset } from '@app/core/data/dataset.store';
@@ -22,7 +22,7 @@ import { CreateUserDialogComponent } from '../../components/create-user-dialog/c
 /** List + create only: the API has no edit/deactivate endpoints yet. Newest account first; all filtering is local. */
 @Component({
   selector: 'app-user-list-page',
-  imports: [DataTableComponent, DatePipe, FormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatSelectModule, MatSortModule, MatTableModule, ...SHARED_IMPORTS],
+  imports: [SearchSelectComponent, DataTableComponent, DatePipe, FormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatSortModule, MatTableModule, ...SHARED_IMPORTS],
   templateUrl: './user-list.page.html',
   styleUrl: './user-list.page.scss',
 })
@@ -47,6 +47,7 @@ export class UserListPage {
   }
   readonly roles = Object.keys(ROLE_LABEL) as Role[];
   readonly label = ROLE_LABEL;
+  readonly roleOptions = this.roles.map(value=>({value,label:ROLE_LABEL[value]}));
   readonly columns = ['name', 'role', 'active', 'login', 'created', 'operations'];
   readonly role = signal<Role | null>(null);
   readonly data = useDataset(USERS);
@@ -66,7 +67,7 @@ export class UserListPage {
   }
 
   canManageOperations(u:User):boolean{return u.isActive&&['WORKER','MAINTENANCE_STAFF','MAINTENANCE_SUPERVISOR'].includes(u.role);}
-  async manageOperations(u:User):Promise<void>{if(this.canManageOperations(u)){await firstValueFrom(this.dialog.open(WorkerOperationsDialogComponent,{data:u,width:'740px',maxWidth:'96vw'}).afterClosed());await this.refreshSkillCounts();}}
+  async manageOperations(u:User):Promise<void>{if(this.canManageOperations(u)){await firstValueFrom(this.dialog.open(WorkerOperationsDialogComponent,{data:u,width:'1180px',maxWidth:'96vw',maxHeight:'92vh'}).afterClosed());await this.refreshSkillCounts();}}
   async create(): Promise<void> {
     const created = await firstValueFrom(this.dialog.open(CreateUserDialogComponent, { width: '640px' }).afterClosed());
     if (!created) return;
