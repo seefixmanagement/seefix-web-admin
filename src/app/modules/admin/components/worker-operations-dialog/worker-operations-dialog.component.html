@@ -17,7 +17,7 @@
       <h4>{{ editingId() ? 'Edit saved skill' : 'Add a new skill' }}</h4>
       @if(!selectableSkills().length){<p>No additional active skills are available. Use Edit skill to update an existing record.</p>}
       <div class="fields">
-        <mat-form-field class="wide"><mat-label>Skill</mat-label><mat-select [(ngModel)]="skillId" [disabled]="!!editingId() || busy()">@for(s of selectableSkills();track s.id){<mat-option [value]="s.id">{{ s.name }}</mat-option>}</mat-select></mat-form-field>
+        <app-search-select class="wide" label="Skill" [(ngModel)]="skillId" [disabled]="!!editingId() || busy()" [options]="selectableSkills() | selectOptions:'id':'name'" />
         <mat-form-field><mat-label>Proficiency</mat-label><mat-select [(ngModel)]="proficiency">@for(n of [1,2,3,4,5];track n){<mat-option [value]="n">{{ n }}</mat-option>}</mat-select></mat-form-field>
         <mat-form-field class="wide"><mat-label>Qualification evidence</mat-label><input matInput maxlength="500" [(ngModel)]="evidence" placeholder="How the skill was verified" required></mat-form-field>
         <app-local-datetime-picker class="wide" label="Expiry" [(value)]="expiry" [disabled]="busy()" />
