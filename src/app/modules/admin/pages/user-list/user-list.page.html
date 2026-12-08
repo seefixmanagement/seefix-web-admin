@@ -1,10 +1,10 @@
 <div class="page-head">
   <div>
     <h1>Users</h1>
-    <p>{{ data.rows().length }} accounts. Editing and deactivation need backend support (not available yet).</p>
+    <p>{{ data.rows().length }} accounts. Manage verified worker skills and availability. Account editing and deactivation are not yet supported.</p>
   </div>
   <div class="actions">
-    <button mat-stroked-button (click)="data.reload()"><mat-icon>refresh</mat-icon>Refresh</button>
+    <button mat-stroked-button (click)="refresh()"><mat-icon>refresh</mat-icon>Refresh</button>
     <button mat-flat-button (click)="create()"><mat-icon>person_add</mat-icon>Create user</button>
   </div>
 </div>
@@ -55,5 +55,5 @@
     <th mat-header-cell *matHeaderCellDef mat-sort-header start="desc">Created</th>
     <td mat-cell *matCellDef="let u">{{ u.createdAt | date: 'MMM d, y' }}</td>
   </ng-container>
-  <ng-container matColumnDef="operations"><th mat-header-cell *matHeaderCellDef>Operations</th><td mat-cell *matCellDef="let u">@if(canManageOperations(u)){<button mat-stroked-button (click)="manageOperations(u)">Skills / availability</button>}</td></ng-container>
+  <ng-container matColumnDef="operations"><th mat-header-cell *matHeaderCellDef>Operations</th><td mat-cell *matCellDef="let u">@if(canManageOperations(u)){<button mat-stroked-button (click)="manageOperations(u)">{{ skillLabel(u) }}</button>}</td></ng-container>
 </app-data-table>
