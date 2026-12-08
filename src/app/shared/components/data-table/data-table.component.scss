@@ -52,3 +52,6 @@
 .hidden {
   display: none !important;
 }
+
+// Projected searchable filters share the toolbar sizing without shrinking long labels.
+:host ::ng-deep .table-toolbar app-search-select[tableFilters]{width:min(260px,100%);min-width:180px}
