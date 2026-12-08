@@ -150,19 +150,7 @@
             @if (decision() === 'INTERNAL' || decision() === 'PROCUREMENT') {
               <div class="form-grid">
                 <!-- Grow only for the (long) load-error hint; otherwise match Final urgency's fixed spacing. -->
-                <mat-form-field [subscriptSizing]="categoriesError() ? 'dynamic' : 'fixed'">
-                  <mat-label>Final category</mat-label>
-                  <mat-select formControlName="finalCategory">
-                    @for (c of categories(); track c.code) {
-                      <mat-option [value]="c.name">{{ c.name }}</mat-option>
-                    } @empty {
-                      <mat-option [value]="form.value.finalCategory">{{ form.value.finalCategory || '—' }}</mat-option>
-                    }
-                  </mat-select>
-                  @if (categoriesError()) {
-                    <mat-hint class="warn-hint">{{ categoriesError() }}</mat-hint>
-                  }
-                </mat-form-field>
+                <app-search-select label="Final category" formControlName="finalCategory" [options]="(categories().length ? categories() : [{name:form.value.finalCategory || ''}]) | selectOptions:'name':'name'" [hint]="categoriesError() || ''" />
                 <mat-form-field>
                   <mat-label>Final urgency</mat-label>
                   <mat-select formControlName="finalUrgency">
@@ -195,17 +183,7 @@
             }
 
             @if (decision() === 'DUPLICATE') {
-              <mat-form-field class="full">
-                <mat-label>Original report</mat-label>
-                <mat-select formControlName="duplicateReportId">
-                  @for (d of data.value()!.duplicateCandidates; track d['Id']) {
-                    <mat-option [value]="d['CandidateReportId']">
-                      {{ d['CandidateReportId'] }} · {{ d['MatchMethod'] | humanize }} {{ d['MatchScore'] ?? '' }}
-                    </mat-option>
-                  }
-                </mat-select>
-                <mat-hint>Agent duplicate candidates. Or paste a report ID below.</mat-hint>
-              </mat-form-field>
+              <app-search-select class="full" label="Original report" formControlName="duplicateReportId" [options]="data.value()!.duplicateCandidates | selectOptions:'CandidateReportId':'CandidateReportId,MatchMethod,MatchScore'" hint="Agent duplicate candidates. Or paste a report ID below." />
               <mat-form-field class="full">
                 <mat-label>Original report ID</mat-label>
                 <input matInput formControlName="duplicateReportId" />
