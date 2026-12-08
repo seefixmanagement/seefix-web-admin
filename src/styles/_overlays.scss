@@ -57,3 +57,9 @@
 .image-preview-backdrop {
   background: rgba(0, 0, 0, 0.85);
 }
+
+// Selection labels must remain readable at narrow viewport widths.
+.mat-mdc-select-panel,.mat-mdc-autocomplete-panel{max-width:calc(100vw - 32px)}
+.mat-mdc-select-panel .mat-mdc-option,.mat-mdc-autocomplete-panel .mat-mdc-option{height:auto;min-height:48px;padding-top:8px;padding-bottom:8px;align-items:center}
+.mat-mdc-select-panel .mdc-list-item__primary-text,.mat-mdc-autocomplete-panel .mdc-list-item__primary-text{white-space:normal;overflow-wrap:anywhere;line-height:1.35}
+.mat-mdc-select .mat-mdc-select-value-text{white-space:normal;overflow-wrap:anywhere;line-height:1.35}
