@@ -144,14 +144,7 @@
             <mat-expansion-panel-header><mat-panel-title>Log progress update</mat-panel-title></mat-expansion-panel-header>
             <form [formGroup]="updateForm" (ngSubmit)="addUpdate()" class="form-grid">
               <mat-form-field class="span-all"><mat-label>Message</mat-label><textarea matInput rows="2" formControlName="message"></textarea></mat-form-field>
-              <mat-form-field>
-                <mat-label>Type</mat-label>
-                <mat-select formControlName="updateType">
-                  @for (t of ['PROGRESS', 'NOTE', 'PARTS', 'HOLD', 'OTHER']; track t) {
-                    <mat-option [value]="t">{{ t | humanize }}</mat-option>
-                  }
-                </mat-select>
-              </mat-form-field>
+              <app-search-select label="Type" formControlName="updateType" [options]="['PROGRESS','NOTE','PARTS','HOLD','OTHER'] | selectOptions:'':'':true" />
               <mat-form-field><mat-label>Progress %</mat-label><input matInput type="number" min="0" max="100" formControlName="progressPercent" /></mat-form-field>
               <div class="span-all"><button mat-flat-button type="submit" [disabled]="busy()">Add update</button></div>
             </form>
