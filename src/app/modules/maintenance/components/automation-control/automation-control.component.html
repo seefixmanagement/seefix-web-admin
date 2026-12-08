@@ -24,15 +24,15 @@
   </section>
  }
  <mat-tab-group preserveContent>
-  <mat-tab [label]="'Workflow activity ('+exceptionCount()+')'">
+  <mat-tab [label]="'Workflow activity ('+exceptionCount()+' exceptions)'">
    <section class="tab-body">
     <h3>Workflow activity</h3><p class="muted">Track automated processing, blocked work and completed jobs. Showing the latest 50 records.</p>
     <div class="counts">@for(c of jobs()?.counts??[];track c.Status){<div class="metric"><span>{{jobStatus(c.Status)}}</span><strong>{{c.count}}</strong></div>}</div>
-    <div class="toolbar"><mat-radio-group aria-label="Activity filter" [ngModel]="jobFilter()" (ngModelChange)="jobFilter.set($event)"><mat-radio-button value="exceptions">Needs attention</mat-radio-button><mat-radio-button value="all">All activity</mat-radio-button></mat-radio-group>
+    <div class="toolbar"><mat-radio-group aria-label="Activity filter" [ngModel]="jobFilter()" (ngModelChange)="jobFilter.set($event)"><mat-radio-button value="all">All activity</mat-radio-button><mat-radio-button value="inspection">Awaiting inspection</mat-radio-button><mat-radio-button value="exceptions">Needs attention</mat-radio-button></mat-radio-group>
      <mat-form-field><mat-label>Search activity</mat-label><input matInput [ngModel]="jobSearch()" (ngModelChange)="jobSearch.set($event)"><mat-icon matSuffix>search</mat-icon></mat-form-field>
     </div>
     <div class="table-wrap"><table><thead><tr><th>Reference</th><th>Activity</th><th>Status</th><th>Reason / next step</th><th>Updated</th></tr></thead><tbody>
-    @for(j of visibleJobs();track j.Id){<tr><td><a [routerLink]="jobLink(j)">{{j.ReferenceNo || 'View record'}}</a></td><td>{{j.TaskType|humanize}}</td><td><span class="status" [class.warn]="j.Status==='FAILED'||j.Status==='HUMAN_REVIEW_REQUIRED'">{{jobStatus(j.Status)}}</span></td><td>{{jobReason(j)}}</td><td>{{j.UpdatedAt|date:'medium'}}</td></tr>}@empty{<tr><td colspan="5" class="empty">No matching workflow activity.</td></tr>}
+    @for(j of visibleJobs();track j.Id){<tr><td><a [routerLink]="jobLink(j)">{{j.ReferenceNo || 'View record'}}</a></td><td>{{j.TaskType|humanize}}</td><td><span class="status" [class.good]="j.Status==='AWAITING_INSPECTION'||j.Status==='COMPLETED'" [class.warn]="j.Status==='FAILED'||j.Status==='HUMAN_REVIEW_REQUIRED'">{{jobStatus(j.Status)}}</span></td><td>{{jobReason(j)}}</td><td>{{j.UpdatedAt|date:'medium'}}</td></tr>}@empty{<tr><td colspan="5" class="empty">No matching workflow activity.</td></tr>}
     </tbody></table></div>
    </section>
   </mat-tab>
