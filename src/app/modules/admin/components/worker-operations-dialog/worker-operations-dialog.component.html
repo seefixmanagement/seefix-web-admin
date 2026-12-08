@@ -1,31 +1,41 @@
-<h2 mat-dialog-title>Worker skills and availability</h2>
+<h2 mat-dialog-title>{{ !loaded() ? "Worker skills and availability" : hasSkills() ? "Manage skills and availability" : "Add skills and availability" }}</h2>
 <mat-dialog-content>
   <p><strong>{{ user.fullName }}</strong> · {{ user.departmentOrTrade || user.role }}</p>
   <p class="muted">Choose the worker’s actual skills and available shifts. Record only skills you have verified.</p>
   @if(error()){<p role="alert" class="error">{{ error() }}</p>}
+  @if(notice()){<p role="status">{{ notice() }}</p>}
   <button mat-stroked-button (click)="refresh()" [disabled]="busy()">Refresh records</button>
   @if(loaded()){
-    <h3>Skills</h3>
+    <h3>{{ hasSkills() ? "Saved skills" : "Add skills" }}</h3>
     @for(q of data().qualifications;track q.SkillId){
       <div class="entry">
         <div><strong>{{ skillName(q.SkillId) }}</strong> · Level {{ q.Proficiency }}<br>{{ q.EvidenceReference }}<br>Expires {{ q.ExpiresAt | date:'medium' }} @if(q.RevokedAt){ · Revoked }</div>
-        <div><button mat-button (click)="edit(q)" [disabled]="busy()">Edit</button><button mat-button (click)="revokeQualification(q)" [disabled]="busy() || !!q.RevokedAt">Revoke</button></div>
+        <div><button mat-button (click)="edit(q)" [disabled]="busy()">{{ q.RevokedAt ? "Reverify" : "Edit skill" }}</button><button mat-button (click)="revokeQualification(q)" [disabled]="busy() || !!q.RevokedAt">Revoke</button></div>
       </div>
     }@empty{<p>No skills recorded.</p>}
-    <div class="fields">
-      <mat-form-field><mat-label>Skill</mat-label><mat-select [(ngModel)]="skillId">@for(s of activeSkills();track s.id){<mat-option [value]="s.id">{{ s.name }}</mat-option>}</mat-select></mat-form-field>
-      <mat-form-field><mat-label>Proficiency</mat-label><mat-select [(ngModel)]="proficiency">@for(n of [1,2,3,4,5];track n){<mat-option [value]="n">{{ n }}</mat-option>}</mat-select></mat-form-field>
-      <mat-form-field class="wide"><mat-label>Skill confirmation / reference</mat-label><input matInput maxlength="500" [(ngModel)]="evidence" placeholder="How the skill was confirmed"></mat-form-field>
-      <mat-form-field class="wide"><mat-label>Expires (local time)</mat-label><input matInput type="datetime-local" [(ngModel)]="expiry"></mat-form-field>
-    </div>
-    <button mat-flat-button (click)="saveQualification()" [disabled]="busy() || !qualificationValid()">Save skill</button>
+    @if(formOpen()){
+      <h4>{{ editingId() ? 'Edit saved skill' : 'Add a new skill' }}</h4>
+      @if(!selectableSkills().length){<p>No additional active skills are available. Use Edit skill to update an existing record.</p>}
+      <div class="fields">
+        <mat-form-field class="wide"><mat-label>Skill</mat-label><mat-select [(ngModel)]="skillId" [disabled]="!!editingId() || busy()">@for(s of selectableSkills();track s.id){<mat-option [value]="s.id">{{ s.name }}</mat-option>}</mat-select></mat-form-field>
+        <mat-form-field><mat-label>Proficiency</mat-label><mat-select [(ngModel)]="proficiency">@for(n of [1,2,3,4,5];track n){<mat-option [value]="n">{{ n }}</mat-option>}</mat-select></mat-form-field>
+        <mat-form-field class="wide"><mat-label>Qualification evidence</mat-label><input matInput maxlength="500" [(ngModel)]="evidence" placeholder="How the skill was verified" required></mat-form-field>
+        <app-local-datetime-picker class="wide" label="Expiry" [(value)]="expiry" [disabled]="busy()" />
+      </div>
+      @if(skillValidationMessage()){<p class="muted">{{ skillValidationMessage() }}</p>}
+      <button mat-flat-button (click)="saveQualification()" [disabled]="busy() || !qualificationValid()">{{ editingId() ? 'Save changes' : 'Add skill' }}</button>
+      <button mat-button (click)="closeSkillForm()" [disabled]="busy()">Cancel</button>
+    }@else{
+      <button mat-flat-button (click)="startAdd()" [disabled]="busy()">Add skills</button>
+    }
     <h3>Available shifts</h3>
+    <p class="muted">Select the start and end dates and times in your local timezone.</p>
     @for(a of data().availability;track a.Id){
       <div class="entry"><span>{{ a.AvailableFrom | date:'medium' }} – {{ a.AvailableUntil | date:'medium' }} @if(a.RevokedAt){ · Revoked }</span><button mat-button (click)="revokeAvailability(a)" [disabled]="busy() || !!a.RevokedAt">Revoke</button></div>
     }@empty{<p>No availability windows recorded.</p>}
     <div class="fields">
-      <mat-form-field><mat-label>Available from (local time)</mat-label><input matInput type="datetime-local" [(ngModel)]="from"></mat-form-field>
-      <mat-form-field><mat-label>Available until (local time)</mat-label><input matInput type="datetime-local" [(ngModel)]="until"></mat-form-field>
+      <app-local-datetime-picker class="wide" label="Available from" [(value)]="from" [disabled]="busy()" />
+      <app-local-datetime-picker class="wide" label="Available until" [(value)]="until" [disabled]="busy()" />
     </div>
     <button mat-flat-button (click)="addAvailability()" [disabled]="busy() || !availabilityValid()">Add availability</button>
     <h3>Approved leave / unavailable periods</h3>
@@ -35,8 +45,8 @@
         <div class="entry"><div>{{ l.LeaveFrom | date:'medium' }} – {{ l.LeaveUntil | date:'medium' }}<br>{{ l.EvidenceReference }} @if(l.RevokedAt){ · Revoked }</div><button mat-button (click)="revokeLeave(l)" [disabled]="busy() || !!l.RevokedAt">Revoke</button></div>
       }@empty{<p>No leave windows recorded.</p>}
       <div class="fields">
-        <mat-form-field><mat-label>Leave from (local time)</mat-label><input matInput type="datetime-local" [(ngModel)]="leaveFrom"></mat-form-field>
-        <mat-form-field><mat-label>Leave until (local time)</mat-label><input matInput type="datetime-local" [(ngModel)]="leaveUntil"></mat-form-field>
+        <app-local-datetime-picker class="wide" label="Leave from" [(value)]="leaveFrom" [disabled]="busy()" />
+        <app-local-datetime-picker class="wide" label="Leave until" [(value)]="leaveUntil" [disabled]="busy()" />
         <mat-form-field class="wide"><mat-label>Approval reference</mat-label><input matInput maxlength="500" [(ngModel)]="leaveEvidence"></mat-form-field>
       </div>
       <button mat-flat-button (click)="addLeave()" [disabled]="busy() || !leaveValid()">Record approved leave</button>
