@@ -1,56 +1,66 @@
-<h2 mat-dialog-title>{{ !loaded() ? "Worker skills and availability" : hasSkills() ? "Manage skills and availability" : "Add skills and availability" }}</h2>
+<h2 mat-dialog-title>{{ loaded() && !hasSkills() ? 'Add skills and availability' : 'Manage skills and availability' }}</h2>
 <mat-dialog-content>
-  <p><strong>{{ user.fullName }}</strong> · {{ user.departmentOrTrade || user.role }}</p>
-  <p class="muted">Choose the worker’s actual skills and available shifts. Record only skills you have verified.</p>
-  @if(error()){<p role="alert" class="error">{{ error() }}</p>}
-  @if(notice()){<p role="status">{{ notice() }}</p>}
-  <button mat-stroked-button (click)="refresh()" [disabled]="busy()">Refresh records</button>
+  <div class="dialog-head"><div><strong>{{user.fullName}}</strong><p class="muted">{{user.departmentOrTrade || user.role}}</p></div><button mat-stroked-button (click)="refresh()" [disabled]="busy()"><mat-icon>refresh</mat-icon>Refresh</button></div>
+  @if(error()){<p class="error" role="alert">{{error()}}</p>}
+  @if(notice()){<p class="notice" role="status">{{notice()}}</p>}
   @if(loaded()){
-    <h3>{{ hasSkills() ? "Saved skills" : "Add skills" }}</h3>
-    @for(q of data().qualifications;track q.SkillId){
-      <div class="entry">
-        <div><strong>{{ skillName(q.SkillId) }}</strong> · Level {{ q.Proficiency }}<br>{{ q.EvidenceReference }}<br>Expires {{ q.ExpiresAt | date:'medium' }} @if(q.RevokedAt){ · Revoked }</div>
-        <div><button mat-button (click)="edit(q)" [disabled]="busy()">{{ q.RevokedAt ? "Reverify" : "Edit skill" }}</button><button mat-button (click)="revokeQualification(q)" [disabled]="busy() || !!q.RevokedAt">Revoke</button></div>
+  <mat-tab-group preserveContent>
+    <mat-tab [label]="'Skills ('+data().qualifications.length+')'">
+      <div class="workspace">
+        <section class="editor" aria-label="Skill form">
+          <h3>{{editingId() ? 'Edit saved skill' : 'Add a skill'}}</h3>
+          <p class="muted">Record only independently verified skills.</p>
+          @if(!selectableSkills().length){<p>No additional active skills. Select a saved row to edit it.</p>}
+          <app-search-select label="Skill" [(ngModel)]="skillId" [disabled]="!!editingId() || busy()" [options]="selectableSkills() | selectOptions:'id':'name'" />
+          <app-search-select label="Proficiency" [(ngModel)]="proficiency" [options]="[1,2,3,4,5] | selectOptions" [disabled]="busy()" />
+          <mat-form-field><mat-label>Qualification evidence</mat-label><textarea matInput rows="3" maxlength="500" [(ngModel)]="evidence" placeholder="How the skill was verified" required></textarea></mat-form-field>
+          <app-local-datetime-picker label="Expiry" [(value)]="expiry" [disabled]="busy()" />
+          @if(skillValidationMessage()){<p class="muted">{{skillValidationMessage()}}</p>}
+          <div class="actions"><button mat-flat-button (click)="saveQualification()" [disabled]="busy() || !qualificationValid()">{{editingId()?'Save changes':'Add skill'}}</button><button mat-button (click)="startAdd()" [disabled]="busy()">{{editingId()?'Cancel edit':'Clear form'}}</button></div>
+        </section>
+        <section class="records" aria-label="Saved skills">
+          <div class="section-head"><h3>Saved skills</h3><button mat-stroked-button (click)="startAdd()" [disabled]="busy()"><mat-icon>add</mat-icon>Add new</button></div>
+          <mat-form-field><mat-label>Search saved skills</mat-label><input matInput [ngModel]="skillSearch()" (ngModelChange)="skillSearch.set($event)"><mat-icon matSuffix>search</mat-icon></mat-form-field>
+          <div class="table-scroll"><table><thead><tr><th>Skill / evidence</th><th>Level / status</th><th>Actions</th></tr></thead><tbody>
+            @for(q of visibleQualifications();track q.SkillId){
+              <tr [class.selected]="editingId()===q.SkillId" (click)="!busy() && edit(q)">
+                <td><strong>{{skillName(q.SkillId)}}</strong><span class="sub">{{q.EvidenceReference}}</span><span class="sub">Expires {{q.ExpiresAt | date:'medium'}}</span></td>
+                <td>{{q.Proficiency}}<span class="sub">{{qualificationStatus(q)}}</span></td>
+                <td><button mat-button (click)="$event.stopPropagation(); edit(q)" [disabled]="busy()">{{q.RevokedAt?'Reverify':'Edit'}}</button><button mat-button (click)="$event.stopPropagation(); revokeQualification(q)" [disabled]="busy() || !!q.RevokedAt">Revoke</button></td>
+              </tr>
+            }@empty{<tr><td colspan="3" class="empty">{{data().qualifications.length?'No matching skills.':'No skills yet. Use the form to add the first skill.'}}</td></tr>}
+          </tbody></table></div>
+        </section>
       </div>
-    }@empty{<p>No skills recorded.</p>}
-    @if(formOpen()){
-      <h4>{{ editingId() ? 'Edit saved skill' : 'Add a new skill' }}</h4>
-      @if(!selectableSkills().length){<p>No additional active skills are available. Use Edit skill to update an existing record.</p>}
-      <div class="fields">
-        <app-search-select class="wide" label="Skill" [(ngModel)]="skillId" [disabled]="!!editingId() || busy()" [options]="selectableSkills() | selectOptions:'id':'name'" />
-        <mat-form-field><mat-label>Proficiency</mat-label><mat-select [(ngModel)]="proficiency">@for(n of [1,2,3,4,5];track n){<mat-option [value]="n">{{ n }}</mat-option>}</mat-select></mat-form-field>
-        <mat-form-field class="wide"><mat-label>Qualification evidence</mat-label><input matInput maxlength="500" [(ngModel)]="evidence" placeholder="How the skill was verified" required></mat-form-field>
-        <app-local-datetime-picker class="wide" label="Expiry" [(value)]="expiry" [disabled]="busy()" />
+    </mat-tab>
+    <mat-tab label="Availability">
+      <div class="workspace">
+        <section class="editor"><h3>Add available shift</h3><p class="muted">Select the actual start and end in your local timezone.</p>
+          <app-local-datetime-picker label="Available from" [(value)]="from" [disabled]="busy()" />
+          <app-local-datetime-picker label="Available until" [(value)]="until" [disabled]="busy()" />
+          <button mat-flat-button (click)="addAvailability()" [disabled]="busy()||!availabilityValid()">Add availability</button>
+        </section>
+        <section class="records"><h3>Recorded shifts</h3><div class="table-scroll"><table><thead><tr><th>Start</th><th>End</th><th>Status</th><th>Action</th></tr></thead><tbody>
+          @for(a of data().availability;track a.Id){<tr><td>{{a.AvailableFrom|date:'medium'}}</td><td>{{a.AvailableUntil|date:'medium'}}</td><td>{{a.RevokedAt?'Revoked':'Recorded'}}</td><td><button mat-button (click)="revokeAvailability(a)" [disabled]="busy()||!!a.RevokedAt">Revoke</button></td></tr>}@empty{<tr><td colspan="4" class="empty">No available shifts recorded.</td></tr>}
+        </tbody></table></div></section>
       </div>
-      @if(skillValidationMessage()){<p class="muted">{{ skillValidationMessage() }}</p>}
-      <button mat-flat-button (click)="saveQualification()" [disabled]="busy() || !qualificationValid()">{{ editingId() ? 'Save changes' : 'Add skill' }}</button>
-      <button mat-button (click)="closeSkillForm()" [disabled]="busy()">Cancel</button>
-    }@else{
-      <button mat-flat-button (click)="startAdd()" [disabled]="busy()">Add skills</button>
-    }
-    <h3>Available shifts</h3>
-    <p class="muted">Select the start and end dates and times in your local timezone.</p>
-    @for(a of data().availability;track a.Id){
-      <div class="entry"><span>{{ a.AvailableFrom | date:'medium' }} – {{ a.AvailableUntil | date:'medium' }} @if(a.RevokedAt){ · Revoked }</span><button mat-button (click)="revokeAvailability(a)" [disabled]="busy() || !!a.RevokedAt">Revoke</button></div>
-    }@empty{<p>No availability windows recorded.</p>}
-    <div class="fields">
-      <app-local-datetime-picker class="wide" label="Available from" [(value)]="from" [disabled]="busy()" />
-      <app-local-datetime-picker class="wide" label="Available until" [(value)]="until" [disabled]="busy()" />
-    </div>
-    <button mat-flat-button (click)="addAvailability()" [disabled]="busy() || !availabilityValid()">Add availability</button>
-    <h3>Approved leave / unavailable periods</h3>
-    <p class="muted">Leave overrides overlapping approved shifts. Existing assignments are not automatically cancelled.</p>
-    @if(data().leaveSchemaReady){
-      @for(l of data().leave ?? [];track l.Id){
-        <div class="entry"><div>{{ l.LeaveFrom | date:'medium' }} – {{ l.LeaveUntil | date:'medium' }}<br>{{ l.EvidenceReference }} @if(l.RevokedAt){ · Revoked }</div><button mat-button (click)="revokeLeave(l)" [disabled]="busy() || !!l.RevokedAt">Revoke</button></div>
-      }@empty{<p>No leave windows recorded.</p>}
-      <div class="fields">
-        <app-local-datetime-picker class="wide" label="Leave from" [(value)]="leaveFrom" [disabled]="busy()" />
-        <app-local-datetime-picker class="wide" label="Leave until" [(value)]="leaveUntil" [disabled]="busy()" />
-        <mat-form-field class="wide"><mat-label>Approval reference</mat-label><input matInput maxlength="500" [(ngModel)]="leaveEvidence"></mat-form-field>
+    </mat-tab>
+    <mat-tab label="Approved leave">
+      @if(data().leaveSchemaReady){
+      <div class="workspace">
+        <section class="editor"><h3>Record approved leave</h3><p class="muted">Leave overrides overlapping availability. Existing assignments are not automatically cancelled.</p>
+          <app-local-datetime-picker label="Leave from" [(value)]="leaveFrom" [disabled]="busy()" />
+          <app-local-datetime-picker label="Leave until" [(value)]="leaveUntil" [disabled]="busy()" />
+          <mat-form-field><mat-label>Approval reference</mat-label><input matInput maxlength="500" [(ngModel)]="leaveEvidence"></mat-form-field>
+          <button mat-flat-button (click)="addLeave()" [disabled]="busy()||!leaveValid()">Record leave</button>
+        </section>
+        <section class="records"><h3>Recorded leave</h3><div class="table-scroll"><table><thead><tr><th>Period / reference</th><th>Status</th><th>Action</th></tr></thead><tbody>
+          @for(l of data().leave??[];track l.Id){<tr><td>{{l.LeaveFrom|date:'medium'}} – {{l.LeaveUntil|date:'medium'}}<span class="sub">{{l.EvidenceReference}}</span></td><td>{{l.RevokedAt?'Revoked':'Recorded'}}</td><td><button mat-button (click)="revokeLeave(l)" [disabled]="busy()||!!l.RevokedAt">Revoke</button></td></tr>}@empty{<tr><td colspan="3" class="empty">No leave recorded.</td></tr>}
+        </tbody></table></div></section>
       </div>
-      <button mat-flat-button (click)="addLeave()" [disabled]="busy() || !leaveValid()">Record approved leave</button>
-    }@else{<p>Leave management is unavailable until the required database schema is installed.</p>}
+      }@else{<p>Leave management is unavailable until the required database schema is installed.</p>}
+    </mat-tab>
+  </mat-tab-group>
   }@else if(busy()){<p>Loading records…</p>}
 </mat-dialog-content>
 <mat-dialog-actions align="end"><button mat-button mat-dialog-close [disabled]="busy()">Close</button></mat-dialog-actions>
