@@ -4,10 +4,14 @@
  @if(current();as state){
   <div class="overview">
    <section class="panel"><h3>Maintenance mode</h3><p><strong class="status">{{displayedMode()}}</strong></p>
-    <p class="muted">Automatic mode can assign eligible routine work and qualified inspections. Safety and repair authorization rules remain in effect.</p>
+    <p class="muted">Automatic mode routes eligible maintenance. Safety and repair authorization rules remain in effect.</p>
     <div class="controls"><mat-form-field><mat-label>Maintenance mode</mat-label><mat-select [(ngModel)]="mode"><mat-option value="MANUAL">Manual</mat-option><mat-option value="AUTOMATIC">Automatic</mat-option></mat-select></mat-form-field>
     <button mat-flat-button [disabled]="!canSave() || mode===state.automationMode" (click)="save()">Apply mode</button>
     @if(state.automationMode==='AUTOMATIC' || state.control.Mode==='AUTONOMOUS'){<button mat-stroked-button [disabled]="busy()" (click)="save(true)">Pause automation</button>}</div>
+    <div class="health-row"><div><strong>Separate qualified inspection</strong><p class="muted">Optional. Not a prerequisite for eligible direct maintenance.</p></div>
+    @if(inspectionEnabled()===null){<span>Setting unavailable</span>}@else{
+      <button mat-stroked-button (click)="changeInspectionSetting(!inspectionEnabled())" [disabled]="inspectionSaving()||busy()">{{inspectionEnabled()?'Enabled — disable':'Disabled — enable'}}</button>
+    }</div>
    </section>
    <section class="panel"><h3>System health</h3><p class="muted">Worker connection and most recent service heartbeat.</p>
     <p>Machine execution: <strong>{{state.machineExecutionAvailable?'Configured':'Not configured'}}</strong></p>
