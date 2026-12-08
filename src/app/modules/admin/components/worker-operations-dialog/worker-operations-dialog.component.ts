@@ -6,7 +6,9 @@ import { MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
-import { MatSelectModule } from '@angular/material/select';
+import { MatTabsModule } from '@angular/material/tabs';
+import { MatIconModule } from '@angular/material/icon';
+import { UiService } from '@app/shared/services/ui.service';
 import { ApiService } from '@app/core/http/api.service';
 import { User } from '@app/core/models/user.model';
 import { firstValueFrom } from 'rxjs';
@@ -20,13 +22,14 @@ interface Operations { qualifications: Qualification[]; availability: Availabili
 
 @Component({
  selector:'app-worker-operations-dialog',
- imports: [SearchSelectComponent, SelectOptionsPipe, DatePipe,FormsModule,MatDialogModule,MatButtonModule,MatFormFieldModule,MatInputModule,MatSelectModule,LocalDatetimePickerComponent],
+ imports: [SearchSelectComponent, SelectOptionsPipe, DatePipe,FormsModule,MatDialogModule,MatButtonModule,MatFormFieldModule,MatInputModule,MatTabsModule,MatIconModule,LocalDatetimePickerComponent],
  templateUrl:'./worker-operations-dialog.component.html',
- styles:[`:host{display:block} .fields{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr))} .entry{display:flex;align-items:center;justify-content:space-between;gap:12px;border-top:1px solid var(--mat-sys-outline-variant,#ddd);padding:8px 0} .wide{grid-column:1/-1} .error{color:var(--mat-sys-error,#b3261e)} .muted{opacity:.75}`],
+ styleUrl:'./worker-operations-dialog.component.scss',
 })
 export class WorkerOperationsDialogComponent {
  readonly user=inject<User>(MAT_DIALOG_DATA);
  private readonly api=inject(ApiService);
+ private readonly ui=inject(UiService);
  private readonly root='/api/automation/operations/workers/'+this.user.id;
  readonly busy=signal(false);
  readonly error=signal('');
@@ -34,13 +37,16 @@ export class WorkerOperationsDialogComponent {
  readonly skills=signal<Skill[]>([]);
  readonly data=signal<Operations>({qualifications:[],availability:[]});
  readonly activeSkills=computed(()=>this.skills().filter(s=>s.isActive));
- readonly formOpen=signal(false);
+
  readonly editingId=signal<string|null>(null);
  readonly notice=signal('');
  readonly selectableSkills=computed(()=>this.activeSkills().filter(s=>s.id===this.editingId()||!this.data().qualifications.some(q=>q.SkillId===s.id)));
+ readonly skillSearch=signal('');
+ readonly visibleQualifications=computed(()=>{const q=this.skillSearch().trim().toLowerCase();return this.data().qualifications.filter(x=>!q||[this.skillName(x.SkillId),x.EvidenceReference,String(x.Proficiency),x.RevokedAt?'Revoked':''].join(' ').toLowerCase().includes(q));});
+ qualificationStatus(q:Qualification):string{return q.RevokedAt?'Revoked':Date.parse(q.ExpiresAt)<=Date.now()?'Expired':'Active';}
  readonly hasSkills=computed(()=>this.data().qualifications.length>0);
- startAdd():void{this.resetSkill();this.formOpen.set(true);}
- closeSkillForm():void{this.resetSkill();this.formOpen.set(false);}
+ startAdd():void{this.resetSkill();}
+ closeSkillForm():void{this.resetSkill();}
  private resetSkill():void{this.editingId.set(null);this.skillId='';this.proficiency=3;this.evidence='';this.expiry='';}
  skillValidationMessage():string{
   if(!this.skillId)return 'Select a skill.';
@@ -55,7 +61,7 @@ export class WorkerOperationsDialogComponent {
  private async fetch():Promise<void>{
   const [data,skills]=await Promise.all([firstValueFrom(this.api.get<Operations>(this.root)),firstValueFrom(this.api.get<{items:Skill[]}>('/api/admin/knowledge/skills'))]);
   const first=!this.loaded();this.data.set(data);this.skills.set(skills.items);this.loaded.set(true);
-  if(first&&!data.qualifications.length)this.startAdd();
+  if(first)this.startAdd();
  }
  private async run(action:()=>Promise<unknown>):Promise<void>{
   if(this.busy())return;
@@ -69,7 +75,7 @@ export class WorkerOperationsDialogComponent {
  qualificationValid():boolean{return this.selectableSkills().some(s=>s.id===this.skillId)&&Number.isInteger(this.proficiency)&&this.proficiency>=1&&this.proficiency<=5&&!!this.evidence.trim()&&this.evidence.trim().length<=500&&this.validDate(this.expiry)&&Date.parse(this.expiry)>Date.now();}
  availabilityValid():boolean{return this.validDate(this.from)&&this.validDate(this.until)&&Date.parse(this.until)>Math.max(Date.parse(this.from),Date.now())&&Date.parse(this.until)-Date.parse(this.from)<=31*86400000;}
  edit(q:Qualification):void{
-  this.editingId.set(q.SkillId);this.formOpen.set(true);this.skillId=q.SkillId;this.proficiency=q.Proficiency;this.evidence=q.EvidenceReference;
+  this.editingId.set(q.SkillId);this.skillId=q.SkillId;this.proficiency=q.Proficiency;this.evidence=q.EvidenceReference;
   const d=new Date(q.ExpiresAt);this.expiry=new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);
  }
  saveQualification():Promise<void>{return this.run(async()=>{
@@ -77,8 +83,10 @@ export class WorkerOperationsDialogComponent {
   await firstValueFrom(this.api.put(this.root+'/qualifications/'+this.skillId,{proficiency:this.proficiency,evidenceReference:this.evidence.trim(),expiresAt:new Date(this.expiry).toISOString()}));
   await this.fetch();this.closeSkillForm();this.notice.set('Skill saved successfully.');
  });}
- revokeQualification(q:Qualification):Promise<void>{return this.run(async()=>{
-  await firstValueFrom(this.api.put(this.root+'/qualifications/'+q.SkillId,{revoked:true}));await this.fetch();
+ async revokeQualification(q:Qualification):Promise<void>{
+  if(!await this.ui.confirm({title:'Revoke this skill?',message:'This removes the worker’s current qualification from future assignment eligibility. The saved record remains visible.',confirm:'Revoke',danger:true}))return;
+  return this.run(async()=>{
+  await firstValueFrom(this.api.put(this.root+'/qualifications/'+q.SkillId,{revoked:true}));await this.fetch();if(this.editingId()===q.SkillId)this.startAdd();this.notice.set('Qualification revoked.');
  });}
  addAvailability():Promise<void>{return this.run(async()=>{
   if(!this.availabilityValid())return;
