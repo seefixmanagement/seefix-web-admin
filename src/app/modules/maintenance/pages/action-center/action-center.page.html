@@ -8,15 +8,14 @@
   </div>
 </div>
 
-@if(session.has('ADMIN','MAINTENANCE_SUPERVISOR')){<app-automation-control />}
-
-<app-knowledge-management [manage]="false" />
-
-
-<div class="actions" aria-label="Manual task filter">
-  <button mat-stroked-button [attr.aria-pressed]="!exceptionsOnly()" (click)="exceptionsOnly.set(false)">All open tasks</button>
-  <button mat-stroked-button [attr.aria-pressed]="exceptionsOnly()" [disabled]="exceptions()===null" (click)="exceptionsOnly.set(true)">Automation exceptions ({{exceptionMap().size}})</button>
-</div>
+<mat-tab-group preserveContent>
+  <mat-tab label="Open tasks">
+    <section class="task-pane">
+      <div class="task-header"><div><h2>Maintenance tasks</h2><p>Review reports and approvals that need your attention.</p></div>
+      <mat-button-toggle-group aria-label="Task filter" [value]="exceptionsOnly() ? 'exceptions' : 'all'" (change)="exceptionsOnly.set($event.value==='exceptions')">
+        <mat-button-toggle value="all">All open tasks</mat-button-toggle>
+        <mat-button-toggle value="exceptions" [disabled]="exceptions()===null">Automation exceptions ({{exceptionMap().size}})</mat-button-toggle>
+      </mat-button-toggle-group></div>
 @if(exceptions()===null){<p>Exception records unavailable or loading; showing all manual tasks.</p>}
 @else if(exceptionsOnly()){<p>Current workflow exceptions only. Select All open tasks for manual approvals, safety and other work.</p>}
 <app-data-table
@@ -53,3 +52,11 @@
     <td mat-cell *matCellDef="let a">{{ a.ActionCreatedAt | date: 'MMM d, h:mm a' }}</td>
   </ng-container>
 </app-data-table>
+
+    </section>
+  </mat-tab>
+  @if(session.has('ADMIN','MAINTENANCE_SUPERVISOR')){
+    <mat-tab label="Workflow automation"><ng-template matTabContent><app-automation-control /></ng-template></mat-tab>
+  }
+  <mat-tab label="Knowledge references"><ng-template matTabContent><section class="task-pane"><h2>Maintenance knowledge</h2><p>Search advisory maintenance references without leaving the Action Center.</p><app-knowledge-management [manage]="false" [standaloneView]="true" /></section></ng-template></mat-tab>
+</mat-tab-group>
