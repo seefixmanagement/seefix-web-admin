@@ -36,7 +36,7 @@
   <button mat-flat-button [disabled]="!canIngest()" (click)="ingest()">Save advisory document</button>
   <h4>Verified historical references</h4>
   @for(h of s.history;track h.id){<div class="entry">{{h.Category}} · {{h.Summary}} @if(h.RevokedAt){ · Revoked }<button mat-button [disabled]="busy()||!!h.RevokedAt" (click)="revoke('HISTORY',h.id)">Revoke</button></div>}
-  <div class="fields"><mat-form-field><mat-label>Completed work candidate</mat-label><mat-select [(ngModel)]="selected">@for(c of s.candidates;track c.id){<mat-option [value]="c.id">{{c.reference}} · {{c.category}}</mat-option>}</mat-select></mat-form-field>
+  <div class="fields"><app-search-select class="wide" label="Completed work candidate" [(ngModel)]="selected" [options]="s.candidates | selectOptions:'id':'reference,category'" />
   <mat-form-field class="wide"><mat-label>Deidentified verified summary</mat-label><textarea matInput maxlength="1600" [(ngModel)]="summary"></textarea></mat-form-field>
   <mat-form-field class="wide"><mat-label>Independent verification reference</mat-label><input matInput maxlength="500" [(ngModel)]="evidence"></mat-form-field></div>
   <mat-checkbox [(ngModel)]="verified">Independently verified actual outcome (not AI judgment alone)</mat-checkbox>
