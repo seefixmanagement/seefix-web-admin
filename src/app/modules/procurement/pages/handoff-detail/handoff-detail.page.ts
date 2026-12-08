@@ -1,3 +1,4 @@
+import { SearchSelectComponent, SelectOptionsPipe } from '@app/shared/components/search-select/search-select.component';
 import { DatePipe } from '@angular/common';
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -24,7 +25,7 @@ import { ProcurementService } from '../../procurement.service';
 
 @Component({
   selector: 'app-handoff-detail-page',
-  imports: [
+  imports: [SearchSelectComponent, SelectOptionsPipe, 
     DatePipe, RouterLink, ReactiveFormsModule, MatButtonModule, MatDatepickerModule, MatExpansionModule, MatFormFieldModule, MatIconModule,
     MatInputModule, MatSelectModule, ...SHARED_IMPORTS,
   ],
