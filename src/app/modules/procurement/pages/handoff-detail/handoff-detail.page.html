@@ -86,15 +86,7 @@
                 }
               </mat-select>
             </mat-form-field>
-            <mat-form-field>
-              <mat-label>For clarification</mat-label>
-              <mat-select formControlName="clarificationId" [disabled]="!data.value()!.clarifications.length || busy()">
-                <mat-option value="">None</mat-option>
-                @for (c of data.value()!.clarifications; track c['Id']) {
-                  <mat-option [value]="c['Id']">{{ c['Question'] }}</mat-option>
-                }
-              </mat-select>
-            </mat-form-field>
+            <app-search-select label="For clarification" formControlName="clarificationId" [disabled]="!data.value()!.clarifications.length || busy()" [options]="data.value()!.clarifications | selectOptions:'Id':'Question'" emptyLabel="None" [emptyValue]="''" />
             <div class="span-all"><button mat-stroked-button type="submit" [disabled]="busy() || !files().length || (docForm.controls.documentType.value === 'CLARIFICATION_ATTACHMENT' && !docForm.controls.clarificationId.value)">Upload</button></div>
           </form>
         }
@@ -151,15 +143,7 @@
               </mat-form-field>
               <mat-form-field><mat-label>Agreed duration (days)</mat-label><input matInput type="number" formControlName="agreedDurationDays" /></mat-form-field>
               <mat-form-field><mat-label>Planned crew size</mat-label><input matInput type="number" formControlName="plannedCrewSize" /></mat-form-field>
-              <mat-form-field>
-                <mat-label>Reference document</mat-label>
-                <mat-select formControlName="referenceDocumentId">
-                  <mat-option value="">None</mat-option>
-                  @for (d of data.value()!.documents; track d['Id']) {
-                    <mat-option [value]="d['Id']">{{ d['FileName'] ?? d['DocumentType'] }}</mat-option>
-                  }
-                </mat-select>
-              </mat-form-field>
+              <app-search-select label="Reference document" formControlName="referenceDocumentId" [options]="data.value()!.documents | selectOptions:'Id':'FileName,DocumentType'" emptyLabel="None" [emptyValue]="''" />
               <mat-form-field class="span-all"><mat-label>Notes</mat-label><textarea matInput rows="2" formControlName="notes"></textarea></mat-form-field>
               <div class="span-all"><button mat-flat-button type="submit" [disabled]="busy() || openClarifications() > 0">Record outcome</button></div>
             </form>
