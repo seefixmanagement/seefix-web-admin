@@ -1,3 +1,4 @@
+import { LocalDatetimePickerComponent } from '@app/shared/components/local-datetime-picker/local-datetime-picker.component';
 import { DatePipe } from '@angular/common';
 import { Component, inject, input, OnInit, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -20,7 +21,7 @@ interface State {
 }
 @Component({
  selector:'app-dispatch-readiness',
- imports:[DatePipe,FormsModule,MatButtonModule,MatCheckboxModule,MatFormFieldModule,MatInputModule,MatSelectModule],
+ imports:[LocalDatetimePickerComponent,DatePipe,FormsModule,MatButtonModule,MatCheckboxModule,MatFormFieldModule,MatInputModule,MatSelectModule],
  templateUrl:'./dispatch-readiness.component.html',
  styles:[`:host{display:block;margin-bottom:12px}.panel{padding:12px;border:1px solid var(--mat-sys-outline-variant,#ccc);border-radius:8px}.fields{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(160px,1fr))}.wide{grid-column:1/-1}.checks{display:grid;margin-bottom:8px}.muted{opacity:.75}`]
 })
