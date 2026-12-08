@@ -10,7 +10,7 @@
    @else{<p>Procurement plan is retained from its authorized outcome.</p>}
    @if(editPlan){
     <div class="fields">
-     <mat-form-field><mat-label>Planned start (local time)</mat-label><input matInput type="datetime-local" [(ngModel)]="start"></mat-form-field>
+     <app-local-datetime-picker class="wide" label="Planned start" [(value)]="start" [disabled]="busy()" />
      <mat-form-field><mat-label>Labor hours</mat-label><input matInput type="number" min="0.1" max="24" [(ngModel)]="hours"></mat-form-field>
      <mat-form-field><mat-label>Crew size</mat-label><input matInput type="number" min="1" max="8" [(ngModel)]="crew"></mat-form-field>
     </div>
@@ -26,7 +26,7 @@
    </div>
    <div class="fields">
     <mat-form-field class="wide"><mat-label>Readiness note / reference</mat-label><input matInput maxlength="500" [(ngModel)]="reference"></mat-form-field>
-    <mat-form-field class="wide"><mat-label>Ready until (local time)</mat-label><input matInput type="datetime-local" [(ngModel)]="expiry"></mat-form-field>
+    <app-local-datetime-picker class="wide" label="Ready until" [(value)]="expiry" [disabled]="busy()" />
    </div>
    <button mat-flat-button type="button" (click)="save()" [disabled]="!valid()">Save readiness</button>
   }@else{<p>Work order is no longer pending assignment.</p>}
