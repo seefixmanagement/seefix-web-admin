@@ -1,3 +1,4 @@
+import { SearchSelectComponent, SelectOptionsPipe } from '@app/shared/components/search-select/search-select.component';
 import { DatePipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -19,7 +20,7 @@ import { REPORTS } from '../../maintenance.service';
 /** Every report the role may see, newest first; triage, status, search, sort and paging are local. */
 @Component({
   selector: 'app-report-list-page',
-  imports: [
+  imports: [SearchSelectComponent, SelectOptionsPipe, 
     DataTableComponent, DatePipe, FormsModule, MatButtonModule, MatButtonToggleModule, MatFormFieldModule, MatIconModule,
     MatSelectModule, MatSortModule, MatTableModule, DateRangeFilterComponent, ...SHARED_IMPORTS,
   ],
