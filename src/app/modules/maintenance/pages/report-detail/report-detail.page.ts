@@ -11,7 +11,6 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatRadioModule } from '@angular/material/radio';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { MatSelectModule } from '@angular/material/select';
 import { Observable, firstValueFrom } from 'rxjs';
 import { SessionService } from '@app/core/auth/session.service';
 import { ReportJobEvents } from '@app/core/data/report-job-events.service';
@@ -52,7 +51,7 @@ const DRAFT_FIELDS = [
   selector: 'app-report-detail-page',
   imports: [SearchSelectComponent, SelectOptionsPipe, MaintenanceDecisionComponent, QualifiedInspectionComponent,
     DatePipe, RouterLink, ReactiveFormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule,
-    MatRadioModule, MatSelectModule, MatProgressBarModule, ReportLocationComponent, ...SHARED_IMPORTS,
+    MatRadioModule, MatProgressBarModule, ReportLocationComponent, ...SHARED_IMPORTS,
   ],
   templateUrl: './report-detail.page.html',
   styleUrl: './report-detail.page.scss',
