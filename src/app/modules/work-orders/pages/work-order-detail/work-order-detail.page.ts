@@ -1,3 +1,4 @@
+import { SearchSelectComponent, SelectOptionsPipe } from '@app/shared/components/search-select/search-select.component';
 import { MaintenanceDecisionComponent } from '@app/shared/components/maintenance-decision/maintenance-decision.component';
 import { DatePipe } from '@angular/common';
 import { Component, OnDestroy, computed, effect, inject, input, signal, untracked } from '@angular/core';
@@ -56,7 +57,7 @@ interface PlannedVsActual {
 
 @Component({
   selector: 'app-work-order-detail-page',
-  imports: [MaintenanceDecisionComponent,
+  imports: [SearchSelectComponent, SelectOptionsPipe, MaintenanceDecisionComponent,
     ExternalDispatchComponent, DispatchReadinessComponent, DatePipe, RouterLink, ReactiveFormsModule, MatButtonModule, MatCheckboxModule, MatExpansionModule,
     MatFormFieldModule, MatIconModule, MatInputModule, MatMenuModule, MatSelectModule, ...SHARED_IMPORTS,
   ],
