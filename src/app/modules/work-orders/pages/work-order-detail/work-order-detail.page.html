@@ -281,20 +281,7 @@
           <form [formGroup]="assignForm" (ngSubmit)="assign()">
             <mat-form-field class="full"><mat-label>Assigned party</mat-label><input matInput formControlName="assignedPartyName" placeholder="e.g. SEEFIX Electrical Team" /></mat-form-field>
             <!-- dynamic: the hint wraps to two lines in the narrow side column -->
-            <mat-form-field class="full" subscriptSizing="dynamic">
-              <mat-label>Responsible lead (user)</mat-label>
-              <mat-select formControlName="responsibleLeadUserId" (selectionChange)="pickLead($event.value)">
-                <mat-option value="">— External / name only —</mat-option>
-                @for (u of assignees(); track u.id) {
-                  <mat-option [value]="u.id">{{ u.fullName }} · {{ u.role | humanize }}{{ u.departmentOrTrade ? ' · ' + u.departmentOrTrade : '' }}</mat-option>
-                }
-              </mat-select>
-              @if (assigneesError()) {
-                <mat-hint class="warn-hint">{{ assigneesError() }}</mat-hint>
-              } @else {
-                <mat-hint>Workers see lead assignments and actively reserved crew work; crew members have read-only access.</mat-hint>
-              }
-            </mat-form-field>
+            <app-search-select class="full" label="Responsible lead (user)" formControlName="responsibleLeadUserId" (selectionChange)="pickLead($any($event.value))" [options]="assignees() | selectOptions:'id':'fullName,role,departmentOrTrade'" emptyLabel="External / name only" [emptyValue]="''" [hint]="assigneesError() || 'Workers see lead assignments and actively reserved crew work; crew members have read-only access.'" />
             <mat-form-field class="full"><mat-label>Lead name</mat-label><input matInput formControlName="responsibleLeadName" /></mat-form-field>
             <mat-form-field class="full"><mat-label>Lead contact</mat-label><input matInput formControlName="responsibleLeadContact" /></mat-form-field>
             <mat-form-field class="full"><mat-label>Lead email</mat-label><input matInput formControlName="responsibleLeadEmail" /></mat-form-field>
