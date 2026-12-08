@@ -1,3 +1,4 @@
+import { SearchSelectComponent, SelectOptionsPipe } from '@app/shared/components/search-select/search-select.component';
 import { Component, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -15,7 +16,7 @@ interface Catalog {version:string;status:string;total:number;items:Defect[]}
 interface Search {available:boolean;advisoryOnly:boolean;documents:Excerpt[];history:Excerpt[]}
 interface Candidate {id:string;reference:string;category:string;route:string;revision:string}
 interface Managed {available:boolean;documents:{id:string;Title:string;Publisher:string;Version:string;SourceUrl:string;RevokedAt:string|null}[];history:{id:string;Category:string;Summary:string;RevokedAt:string|null}[];candidates:Candidate[]}
-@Component({selector:'app-knowledge-management',imports:[FormsModule,MatButtonModule,MatCheckboxModule,MatExpansionModule,MatFormFieldModule,MatInputModule,MatSelectModule],templateUrl:'./knowledge-management.component.html',styles:[`:host{display:block;margin-bottom:1rem}.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px}.wide{grid-column:1/-1}.entry{border-top:1px solid var(--mat-sys-outline-variant,#ccc);padding:.75rem 0;overflow-wrap:anywhere}.muted{opacity:.75}.results{max-height:360px;overflow:auto}`]})
+@Component({selector:'app-knowledge-management',imports: [SearchSelectComponent, SelectOptionsPipe, FormsModule,MatButtonModule,MatCheckboxModule,MatExpansionModule,MatFormFieldModule,MatInputModule,MatSelectModule],templateUrl:'./knowledge-management.component.html',styles:[`:host{display:block;margin-bottom:1rem}.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px}.wide{grid-column:1/-1}.entry{border-top:1px solid var(--mat-sys-outline-variant,#ccc);padding:.75rem 0;overflow-wrap:anywhere}.muted{opacity:.75}.results{max-height:360px;overflow:auto}`]})
 export class KnowledgeManagementComponent{
  readonly manage=input(false);private readonly api=inject(ApiService);private readonly ui=inject(UiService);
  private readonly root='/api/automation/knowledge';
