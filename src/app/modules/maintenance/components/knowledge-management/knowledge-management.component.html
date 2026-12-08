@@ -1,5 +1,9 @@
-<mat-expansion-panel>
- <mat-expansion-panel-header><mat-panel-title>Maintenance knowledge references</mat-panel-title></mat-expansion-panel-header>
+@if(standaloneView()){
+ <section class="entry"><ng-container [ngTemplateOutlet]="content" /></section>
+}@else{
+ <mat-expansion-panel><mat-expansion-panel-header><mat-panel-title>Maintenance knowledge references</mat-panel-title></mat-expansion-panel-header><ng-container [ngTemplateOutlet]="content" /></mat-expansion-panel>
+}
+<ng-template #content>
  <p class="muted">Advisory sources only. Neither document text nor a historical case authorizes a repair, worker qualification, stock availability or automatic closure.</p>
  <div class="fields"><mat-form-field><mat-label>Search technical knowledge</mat-label><input matInput maxlength="200" [(ngModel)]="term" (keyup.enter)="search()"></mat-form-field></div>
  <button mat-stroked-button [disabled]="busy()||!term.trim()" (click)="search()">Search</button>
@@ -44,4 +48,4 @@
   <button mat-flat-button [disabled]="busy()||!selected||!summary.trim()||!evidence.trim()||!verified||!historicalNoPersonal" (click)="record()">Record historical reference</button>
  }@else{<p>Final database migration required.</p>}}
  }
-</mat-expansion-panel>
+</ng-template>
