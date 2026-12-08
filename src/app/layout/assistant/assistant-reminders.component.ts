@@ -1,8 +1,8 @@
+import { SearchSelectComponent } from '@app/shared/components/search-select/search-select.component';
 import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { provideNativeDateAdapter } from '@angular/material/core';
 import { MatDatepickerModule } from '@angular/material/datepicker';
-import { MatSelectModule } from '@angular/material/select';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatCheckboxModule } from '@angular/material/checkbox';
@@ -62,7 +62,7 @@ export function formatDue(r: Pick<Reminder, 'dueAt' | 'timeZone'>): string {
 /** Persistent reminders (seefix-worker delivers them as in-app notifications to the recipient). Self-reminders only. */
 @Component({
   selector: 'app-assistant-reminders',
-  imports: [
+  imports: [SearchSelectComponent, 
     ReactiveFormsModule,
     MatButtonModule,
     MatButtonToggleModule,
@@ -71,8 +71,7 @@ export function formatDue(r: Pick<Reminder, 'dueAt' | 'timeZone'>): string {
     MatIconModule,
     MatInputModule,
     MatDatepickerModule,
-    MatSelectModule,
-  ],
+    ],
   providers: [provideNativeDateAdapter()],
   templateUrl: './assistant-reminders.component.html',
   styleUrl: './assistant-reminders.component.scss',
