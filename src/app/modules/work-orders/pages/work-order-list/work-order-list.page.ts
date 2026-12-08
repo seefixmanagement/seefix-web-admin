@@ -1,3 +1,4 @@
+import { SearchSelectComponent, SelectOptionsPipe } from '@app/shared/components/search-select/search-select.component';
 import { DatePipe } from '@angular/common';
 import { Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -22,7 +23,7 @@ import { WORK_ORDERS } from '../../work-orders.service';
  */
 @Component({
   selector: 'app-work-order-list-page',
-  imports: [DataTableComponent, DatePipe, FormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatSelectModule, MatSortModule, MatTableModule, DateRangeFilterComponent, ...SHARED_IMPORTS],
+  imports: [SearchSelectComponent, SelectOptionsPipe, DataTableComponent, DatePipe, FormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatSelectModule, MatSortModule, MatTableModule, DateRangeFilterComponent, ...SHARED_IMPORTS],
   templateUrl: './work-order-list.page.html',
   styleUrl: './work-order-list.page.scss',
 })
