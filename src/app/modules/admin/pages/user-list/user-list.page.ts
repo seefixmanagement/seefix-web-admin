@@ -1,3 +1,4 @@
+import { ApiService } from '@app/core/http/api.service';
 import { DatePipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -28,6 +29,22 @@ import { CreateUserDialogComponent } from '../../components/create-user-dialog/c
 export class UserListPage {
   private readonly dialog = inject(MatDialog);
   private readonly ui = inject(UiService);
+  private readonly api = inject(ApiService);
+  readonly skillCounts = signal<Record<string,number> | null>(null);
+  private skillLoad = 0;
+  constructor(){void this.refreshSkillCounts();}
+  async refreshSkillCounts():Promise<void>{
+    const run=++this.skillLoad;
+    try{
+      const result=await firstValueFrom(this.api.get<{available:boolean;items:{userId:string;savedSkillCount:number}[]}>('/api/admin/users/skill-status'));
+      if(run===this.skillLoad)this.skillCounts.set(result.available?Object.fromEntries(result.items.map(i=>[i.userId,i.savedSkillCount])):null);
+    }catch{if(run===this.skillLoad)this.skillCounts.set(null);}
+  }
+  refresh():void{this.data.reload();void this.refreshSkillCounts();}
+  skillLabel(u:User):string{
+    const count=this.skillCounts()?.[u.id];
+    return count===undefined?'View skills':count===0?'Add skills':'Manage skills';
+  }
   readonly roles = Object.keys(ROLE_LABEL) as Role[];
   readonly label = ROLE_LABEL;
   readonly columns = ['name', 'role', 'active', 'login', 'created', 'operations'];
@@ -49,11 +66,12 @@ export class UserListPage {
   }
 
   canManageOperations(u:User):boolean{return u.isActive&&['WORKER','MAINTENANCE_STAFF','MAINTENANCE_SUPERVISOR'].includes(u.role);}
-  manageOperations(u:User):void{if(this.canManageOperations(u))this.dialog.open(WorkerOperationsDialogComponent,{data:u,width:'740px',maxWidth:'96vw'});}
+  async manageOperations(u:User):Promise<void>{if(this.canManageOperations(u)){await firstValueFrom(this.dialog.open(WorkerOperationsDialogComponent,{data:u,width:'740px',maxWidth:'96vw'}).afterClosed());await this.refreshSkillCounts();}}
   async create(): Promise<void> {
     const created = await firstValueFrom(this.dialog.open(CreateUserDialogComponent, { width: '640px' }).afterClosed());
     if (!created) return;
     // The list reloads itself after the write (revalidateInterceptor).
     this.ui.toast('User created.');
+    void this.refreshSkillCounts();
   }
 }
