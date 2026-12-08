@@ -36,19 +36,19 @@ export class AutomationControlComponent {
  readonly current=signal<ControlResponse|null>(null);
  readonly jobs=signal<Jobs|null>(null);
  readonly evidence=signal<Evidence[]>([]);readonly evidenceAvailable=signal(false);readonly evidenceError=signal(false);
- readonly jobFilter=signal<'exceptions'|'all'>('exceptions');
+ readonly jobFilter=signal<'exceptions'|'inspection'|'all'>('all');
  readonly jobSearch=signal('');
  readonly showHistory=signal(false);
  selectedEvidence='';disposition='';evidenceReference='';
  readonly dispositions=[{value:'REPLACE_REQUIRED',label:'Request a replacement image',description:'A new image must pass a fresh screening check.'},{value:'PROVIDER_RETRY',label:'Retry the screening provider',description:'Use when the screening service needs another attempt.'},{value:'REFER_TO_SUPERVISOR',label:'Refer to a supervisor',description:'Escalate the evidence concern for review.'}];
  readonly evidenceOptions=computed(()=>this.evidence().map(e=>({value:e.Id,label:'Check #'+e.Id+' · '+humanize(e.Purpose)+' · '+humanize(e.Status)+' · '+(e.Disposition?'Reviewed':'Not reviewed')})));
  readonly workers=computed(()=>{const rows=this.jobs()?.workers??[];return ['WORKFLOW','SAFETY'].map(l=>({lane:l,row:rows.find(w=>w.Lane===l&&w.Recent)??rows.find(w=>w.Lane===l)}));});
- readonly visibleJobs=computed(()=>{const q=this.jobSearch().trim().toLowerCase();return (this.jobs()?.items??[]).filter(j=>(this.jobFilter()==='all'||['HUMAN_REVIEW_REQUIRED','WAITING_DEPENDENCY','FAILED','RETRY_SCHEDULED'].includes(j.Status))&&(!q||[j.ReferenceNo,j.EntityId,humanize(j.TaskType),humanize(j.Status),j.LastReason].join(' ').toLowerCase().includes(q)));});
+ readonly visibleJobs=computed(()=>{const q=this.jobSearch().trim().toLowerCase();return (this.jobs()?.items??[]).filter(j=>(this.jobFilter()==='all'||(this.jobFilter()==='inspection'?j.Status==='AWAITING_INSPECTION':['HUMAN_REVIEW_REQUIRED','WAITING_DEPENDENCY','FAILED','RETRY_SCHEDULED'].includes(j.Status)))&&(!q||[j.ReferenceNo,j.EntityId,humanize(j.TaskType),this.jobStatus(j.Status),j.LastReason].join(' ').toLowerCase().includes(q)));});
  readonly exceptionCount=computed(()=>(this.jobs()?.counts??[]).filter(c=>['HUMAN_REVIEW_REQUIRED','WAITING_DEPENDENCY','FAILED','RETRY_SCHEDULED'].includes(c.Status)).reduce((n,c)=>n+c.count,0));
  selectedCheck(){return this.evidence().find(e=>e.Id===this.selectedEvidence);}
  selectEvidence(id:string){this.selectedEvidence=id;this.disposition='';this.evidenceReference='';}
  jobLink(j:Job):string{return j.TaskType==='ROUTING'?'/reports/'+j.EntityId:'/work-orders/'+j.EntityId;}
- jobStatus(status:string):string{return status==='WAITING_DEPENDENCY'?'Waiting for prerequisite':status==='HUMAN_REVIEW_REQUIRED'?'Needs human review':humanize(status);}
+ jobStatus(status:string):string{return status==='AWAITING_INSPECTION'?'Awaiting inspection findings':status==='WAITING_DEPENDENCY'?'Waiting for prerequisite':status==='HUMAN_REVIEW_REQUIRED'?'Needs human review':humanize(status);}
  jobReason(j:Job):string{return j.LastReason?.includes('Automation paused in MANUAL mode')?'Automatic processing is paused in Manual mode.':j.LastReason||'Awaiting processing';}
  async refresh(){if(this.busy())return;try{await firstValueFrom(this.load());}catch{this.error.set(true);}await this.refreshEvidence();}
 
