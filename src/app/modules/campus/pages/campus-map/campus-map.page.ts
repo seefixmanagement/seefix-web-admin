@@ -1,3 +1,4 @@
+import { SearchSelectComponent, SelectOptionsPipe } from '@app/shared/components/search-select/search-select.component';
 import { DOCUMENT, DatePipe, LowerCasePipe } from '@angular/common';
 import { Component, DestroyRef, computed, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -35,7 +36,7 @@ const MATCH_LABEL: Record<MapMarker['buildingMatch'], string> = {
  */
 @Component({
   selector: 'app-campus-map-page',
-  imports: [
+  imports: [SearchSelectComponent, SelectOptionsPipe, 
     DatePipe, LowerCasePipe, FormsModule, RouterLink, MatButtonModule, MatFormFieldModule, MatIconModule, MatProgressBarModule, MatSelectModule,
     MatSortModule, MatTableModule, DataTableComponent, CampusMapViewComponent, ...SHARED_IMPORTS,
   ],
