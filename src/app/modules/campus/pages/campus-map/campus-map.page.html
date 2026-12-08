@@ -17,15 +17,7 @@
 }
 
 <div class="filters" role="group" aria-label="Map filters">
-  <mat-form-field subscriptSizing="dynamic">
-    <mat-label>Building</mat-label>
-    <mat-select [ngModel]="filter().buildingId" (ngModelChange)="openBuilding($event)">
-      <mat-option [value]="null">All buildings</mat-option>
-      @for (b of buildings(); track b.id) {
-        <mat-option [value]="b.id">{{ b.name }}</mat-option>
-      }
-    </mat-select>
-  </mat-form-field>
+  <app-search-select label="Building" [ngModel]="filter().buildingId" (ngModelChange)="openBuilding($event)" [options]="buildings() | selectOptions:'id':'name'" emptyLabel="All buildings" />
   @if (kinds().length > 1) {
     <mat-form-field subscriptSizing="dynamic">
       <mat-label>Type</mat-label>
@@ -37,24 +29,8 @@
       </mat-select>
     </mat-form-field>
   }
-  <mat-form-field subscriptSizing="dynamic">
-    <mat-label>Status</mat-label>
-    <mat-select [ngModel]="filter().status" (ngModelChange)="setFilter('status', $event)">
-      <mat-option [value]="null">All statuses</mat-option>
-      @for (s of statuses(); track s) {
-        <mat-option [value]="s">{{ s | humanize }}</mat-option>
-      }
-    </mat-select>
-  </mat-form-field>
-  <mat-form-field subscriptSizing="dynamic">
-    <mat-label>Category</mat-label>
-    <mat-select [ngModel]="filter().category" (ngModelChange)="setFilter('category', $event)">
-      <mat-option [value]="null">All categories</mat-option>
-      @for (c of categories(); track c) {
-        <mat-option [value]="c">{{ c | humanize }}</mat-option>
-      }
-    </mat-select>
-  </mat-form-field>
+  <app-search-select label="Status" [ngModel]="filter().status" (ngModelChange)="setFilter('status', $event)" [options]="statuses() | selectOptions:'':'':true" emptyLabel="All statuses" />
+  <app-search-select label="Category" [ngModel]="filter().category" (ngModelChange)="setFilter('category', $event)" [options]="categories() | selectOptions" emptyLabel="All categories" />
   <mat-form-field subscriptSizing="dynamic">
     <mat-label>Urgency</mat-label>
     <mat-select [ngModel]="filter().urgency" (ngModelChange)="setFilter('urgency', $event)">
