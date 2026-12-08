@@ -151,14 +151,7 @@
               <div class="form-grid">
                 <!-- Grow only for the (long) load-error hint; otherwise match Final urgency's fixed spacing. -->
                 <app-search-select label="Final category" formControlName="finalCategory" [options]="(categories().length ? categories() : [{name:form.value.finalCategory || ''}]) | selectOptions:'name':'name'" [hint]="categoriesError() || ''" />
-                <mat-form-field>
-                  <mat-label>Final urgency</mat-label>
-                  <mat-select formControlName="finalUrgency">
-                    @for (u of urgencies; track u) {
-                      <mat-option [value]="u">{{ u }}</mat-option>
-                    }
-                  </mat-select>
-                </mat-form-field>
+                <app-search-select label="Final urgency" formControlName="finalUrgency" [options]="urgencies | selectOptions" />
                 @if (overridden()) {
                   <mat-form-field class="span-all">
                     <mat-label>Override reason (required)</mat-label>
