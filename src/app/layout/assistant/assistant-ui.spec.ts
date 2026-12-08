@@ -367,13 +367,13 @@ describe('Assistant UI', () => {
       reload.flush({ items: [] });
     });
 
-    it('"When" is a calendar plus a time menu: the date field cannot be typed into', async () => {
+    it('"When" uses a calendar and searchable time choices: the date field cannot be typed into', async () => {
       const fixture = await open();
       const el = fixture.nativeElement as HTMLElement;
       const date = el.querySelector<HTMLInputElement>('input[formcontrolname="dueDate"]')!;
       expect(date.readOnly).toBe(true);
       expect(el.querySelector('mat-datepicker-toggle')).not.toBeNull();
-      expect(el.querySelector('mat-select[formcontrolname="dueTime"]')).not.toBeNull();
+      expect(el.querySelector('app-search-select[formcontrolname="dueTime"] input[role="combobox"]')).not.toBeNull();
       expect(el.querySelector('input[type="datetime-local"]')).toBeNull();
       expect(TIME_OPTIONS).toHaveLength(96);
       expect(TIME_OPTIONS[38].value).toBe('09:30');
