@@ -24,17 +24,7 @@
           <mat-error>Pick a date.</mat-error>
         }
       </mat-form-field>
-      <mat-form-field subscriptSizing="dynamic" class="time">
-        <mat-label>Time</mat-label>
-        <mat-select formControlName="dueTime" required>
-          @for (t of times; track t.value) {
-            <mat-option [value]="t.value">{{ t.label }}</mat-option>
-          }
-        </mat-select>
-        @if (form.controls.dueTime.invalid && form.controls.dueTime.touched) {
-          <mat-error>Pick a time.</mat-error>
-        }
-      </mat-form-field>
+      <app-search-select class="time" label="Time" formControlName="dueTime" [options]="times" [required]="true" />
     </div>
     <p class="zone">Your time zone: {{ timeZone }}</p>
     @if (store.context()) {
