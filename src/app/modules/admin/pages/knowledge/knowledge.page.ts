@@ -1,3 +1,4 @@
+import { SearchSelectComponent, SelectOptionsPipe } from '@app/shared/components/search-select/search-select.component';
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { FormArray, FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -6,7 +7,6 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatListModule } from '@angular/material/list';
-import { MatSelectModule } from '@angular/material/select';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatTabsModule } from '@angular/material/tabs';
 import { Row } from '@app/core/models/api.model';
@@ -21,9 +21,9 @@ import { AdminService } from '../../admin.service';
 /** Reference knowledge the Agent uses for drafts. PUT endpoints replace the whole link list. */
 @Component({
   selector: 'app-knowledge-page',
-  imports: [
+  imports: [SearchSelectComponent, SelectOptionsPipe, 
     ReactiveFormsModule, MatButtonModule, MatCheckboxModule, MatFormFieldModule, MatIconModule, MatInputModule, MatListModule,
-    MatSelectModule, MatSlideToggleModule, MatTabsModule, ...SHARED_IMPORTS,
+    MatSlideToggleModule, MatTabsModule, ...SHARED_IMPORTS,
   ],
   styleUrl: './knowledge.page.scss',
   templateUrl: './knowledge.page.html',
