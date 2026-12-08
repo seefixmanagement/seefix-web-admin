@@ -84,6 +84,10 @@
         </div>
       </section>
 
+      @if (session.has('ADMIN','MAINTENANCE_SUPERVISOR','MAINTENANCE_STAFF','WORKER')) {
+        <app-qualified-inspection [reportId]="id()" />
+      }
+
       <section class="card">
         <header>
           <h2>Maintenance Request {{ mr()?.['RequestNo'] ?? '' }}</h2>
