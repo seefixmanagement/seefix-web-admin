@@ -18,7 +18,7 @@
   (rowClick)="open($event)"
 >
   <app-date-range-filter tableFilters label="Created" [(range)]="created" />
-  <app-search-select tableFilters label="Status" [ngModel]="filter()" (ngModelChange)="filter.set($event)" [options]="statuses() | selectOptions:'':'':true" emptyLabel="Any status" />
+  <app-search-select tableFilters label="Status" [ngModel]="filter()" (ngModelChange)="filter.set($event)" [options]="statuses | selectOptions:'':'':true" emptyLabel="Any status" />
   <ng-container matColumnDef="wo">
     <th mat-header-cell *matHeaderCellDef mat-sort-header>Work order</th>
     <td mat-cell *matCellDef="let w"><span class="ref">{{ w.workOrderNo }}</span><span class="sub">{{ w.reportNo }} · {{ w.requestNo }}</span></td>
