@@ -36,13 +36,14 @@ export class SelectOptionsPipe implements PipeTransform {
        <mat-option [value]="o.value" [disabled]="!!o.disabled"><span class="option-label">{{o.label}}</span></mat-option>
      }@empty{<mat-option disabled>No matching options</mat-option>}
    </mat-autocomplete>
-   @if(selectedLabel()){<mat-hint>{{selectedLabel()}}</mat-hint>}
+   @if(hint() || selectedLabel()){<mat-hint>{{hint() || selectedLabel()}}</mat-hint>}
  </mat-form-field>`
 })
 export class SearchSelectComponent implements ControlValueAccessor {
  readonly label=input.required<string>();
  readonly options=input<readonly SelectOption[]>([]);
  readonly emptyLabel=input('');
+ readonly hint=input('');
  readonly emptyValue=input<unknown>(null);
  readonly disabled=input(false);
  readonly required=input(false);
@@ -51,7 +52,7 @@ export class SearchSelectComponent implements ControlValueAccessor {
  readonly value=signal<unknown>(null);
  readonly query=signal('');
  readonly searching=signal(false);
- readonly all=computed(()=>this.emptyLabel()?[{value:this.emptyValue(),label:this.emptyLabel()},...this.options()]:this.options());
+ readonly all=computed<readonly SelectOption[]>(()=>this.emptyLabel()?[{value:this.emptyValue(),label:this.emptyLabel()},...this.options()]:this.options());
  readonly selectedLabel=computed(()=>this.format(this.value()));
  readonly display=computed(()=>this.searching()?this.query():this.selectedLabel());
  readonly filtered=computed(()=>{const q=this.query().trim().toLocaleLowerCase();return this.all().filter(o=>!q||o.label.toLocaleLowerCase().includes(q));});
