@@ -1,10 +1,10 @@
+import { SearchSelectComponent, SelectOptionsPipe } from '@app/shared/components/search-select/search-select.component';
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
-import { MatSelectModule } from '@angular/material/select';
 import { toAppError } from '@app/core/http/app-error';
 import { UiService } from '@app/shared/services/ui.service';
 import { ROLE_LABEL, Role } from '@app/core/models/user.model';
@@ -15,7 +15,7 @@ import { AdminService } from '../../admin.service';
 /** Closes with `true` when the user was created. */
 @Component({
   selector: 'app-create-user-dialog',
-  imports: [ReactiveFormsModule, MatDialogModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule],
+  imports: [SearchSelectComponent, SelectOptionsPipe, ReactiveFormsModule, MatDialogModule, MatButtonModule, MatFormFieldModule, MatInputModule, ],
   templateUrl: './create-user-dialog.component.html',
   styleUrl: './create-user-dialog.component.scss',
 })
