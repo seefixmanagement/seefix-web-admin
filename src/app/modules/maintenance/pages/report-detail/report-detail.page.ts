@@ -1,3 +1,4 @@
+import { QualifiedInspectionComponent } from '../../components/qualified-inspection/qualified-inspection.component';
 import { MaintenanceDecisionComponent } from '@app/shared/components/maintenance-decision/maintenance-decision.component';
 import { DatePipe } from '@angular/common';
 import { Component, DestroyRef, computed, effect, inject, input, signal, untracked } from '@angular/core';
@@ -48,7 +49,7 @@ const DRAFT_FIELDS = [
 
 @Component({
   selector: 'app-report-detail-page',
-  imports: [MaintenanceDecisionComponent,
+  imports: [MaintenanceDecisionComponent, QualifiedInspectionComponent,
     DatePipe, RouterLink, ReactiveFormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule,
     MatRadioModule, MatSelectModule, MatProgressBarModule, ReportLocationComponent, ...SHARED_IMPORTS,
   ],
