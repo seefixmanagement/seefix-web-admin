@@ -13,11 +13,11 @@
     <mat-form-field><mat-label>Verified fact</mat-label><mat-select [(ngModel)]="kind"><mat-option value="SCOPE_CONFIRMED">Approved scope conditions verified</mat-option><mat-option value="NO_ACTION_VERIFIED">No action and hidden hazards excluded</mat-option><mat-option value="DUPLICATE_VERIFIED">Same active incident verified</mat-option></mat-select></mat-form-field>
     @if(kind==='DUPLICATE_VERIFIED'){<mat-form-field><mat-label>Active parent report ID</mat-label><input matInput [(ngModel)]="target"></mat-form-field>}
    }@else{
-    <mat-form-field><mat-label>Qualified independent inspector</mat-label><mat-select [(ngModel)]="inspector">@for(u of s.inspectors || [];track u.id){<mat-option [value]="u.id">{{u.name}}</mat-option>}</mat-select></mat-form-field>
+    <app-search-select label="Qualified independent inspector" [(ngModel)]="inspector" [options]="s.inspectors | selectOptions:'id':'name'" />
     <mat-form-field><mat-label>Inspection outcome</mat-label><mat-select [(ngModel)]="outcome"><mat-option value="ACCEPTABLE">Acceptable</mat-option><mat-option value="DEFECT_REMAINS">Defect remains</mat-option></mat-select></mat-form-field>
    }
    <mat-form-field><mat-label>Independent evidence reference</mat-label><input matInput maxlength="500" [(ngModel)]="reference"></mat-form-field>
-   <mat-form-field><mat-label>Verification expires (local)</mat-label><input matInput type="datetime-local" [(ngModel)]="expires"></mat-form-field>
+   <app-local-datetime-picker label="Verification expires" [(value)]="expires" [disabled]="busy()" />
    <mat-checkbox [(ngModel)]="confirmed">I verified the actual evidence and hold authorization to record it.</mat-checkbox>
    <button mat-flat-button type="button" [disabled]="!valid()" (click)="record()">Record verification</button>
    </div>
