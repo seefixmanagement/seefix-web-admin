@@ -8,7 +8,7 @@
   <mat-form-field><mat-label>System coordinator</mat-label><mat-select [(ngModel)]="coordinator">@for(u of s.users;track u.id){<mat-option [value]="u.id">{{u.name}} · {{u.role}}</mat-option>}</mat-select></mat-form-field>
   <mat-form-field><mat-label>Delivery channel</mat-label><mat-select [(ngModel)]="channel">@for(c of ['DIRECT_COORDINATION','DOCUMENT','EMAIL'];track c){<mat-option [value]="c">{{c}}</mat-option>}</mat-select></mat-form-field>
   <mat-form-field><mat-label>Verification reference</mat-label><input matInput maxlength="500" [(ngModel)]="reference"></mat-form-field>
-  <mat-form-field><mat-label>Verification expires (local)</mat-label><input matInput type="datetime-local" [(ngModel)]="expiry"></mat-form-field>
+  <app-local-datetime-picker class="wide" label="Verification expires" [(value)]="expiry" [disabled]="busy()" />
  </div>
  <button mat-flat-button type="button" [disabled]="!validSetup()" (click)="save()">Save coordinator</button>
  @if(hybrid()){
@@ -16,7 +16,7 @@
  <div class="fields"><mat-form-field><mat-label>Internal crew size (1–8)</mat-label><input matInput type="number" min="1" max="8" [(ngModel)]="crewSize"></mat-form-field>
  <mat-form-field><mat-label>Department / trade (optional)</mat-label><input matInput maxlength="180" [(ngModel)]="department"></mat-form-field>
  <mat-form-field><mat-label>Approved support scope reference</mat-label><input matInput maxlength="500" [(ngModel)]="hybridReference"></mat-form-field>
- <mat-form-field><mat-label>Verification expires</mat-label><input matInput type="datetime-local" [(ngModel)]="hybridExpiry"></mat-form-field></div>
+ <app-local-datetime-picker class="wide" label="Verification expires" [(value)]="hybridExpiry" [disabled]="busy()" /></div>
  <button mat-stroked-button type="button" [disabled]="busy()||!hybridReference.trim()||!hybridExpiry" (click)="saveHybrid()">Save verified hybrid plan</button>
  }
  }@else if(delivery();as d){
