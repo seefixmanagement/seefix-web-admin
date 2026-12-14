@@ -213,8 +213,8 @@
         <h2>Properties</h2>
         <dl>
           <dt>Status</dt><dd><app-status-chip [value]="w['Status']" /></dd>
-          <dt>Assigned to</dt><dd>{{ w['AssignedPartyName'] ?? 'Unassigned' }}</dd>
-          <dt>Responsible lead</dt><dd>{{ w['ResponsibleLeadName'] ?? '—' }}</dd>
+          <dt>{{ status() === 'PENDING_ASSIGNMENT' && w['ProcurementOutcomeId'] ? 'Selected provider' : 'Assigned to' }}</dt><dd>{{ w['AssignedPartyName'] ?? 'Unassigned' }}</dd>
+          <dt>{{ status() === 'PENDING_ASSIGNMENT' && w['ProcurementOutcomeId'] ? 'Proposed lead' : 'Responsible lead' }}</dt><dd>{{ w['ResponsibleLeadName'] ?? '—' }}</dd>
           <dt>Lead contact</dt><dd>{{ w['ResponsibleLeadContact'] ?? w['ResponsibleLeadEmail'] ?? '—' }}</dd>
           <dt>Assigned</dt><dd>{{ (w['AssignedAt'] | date: 'MMM d, h:mm a') ?? '—' }}</dd>
           <dt>Started</dt><dd>{{ (w['StartedAt'] | date: 'MMM d, h:mm a') ?? '—' }}</dd>
@@ -240,6 +240,7 @@
 
       @if(status()==='COMPLETION_SUBMITTED' && isStaff()){<app-maintenance-decision [entityId]="id()" phase="COMPLETION" [supervisor]="isSupervisor()" (changed)="data.reload()" />}
       @if(isExternal() && (status()!=='PENDING_ASSIGNMENT'||isSupervisor())){<section class="card"><app-external-dispatch [orderId]="id()" [status]="status() || ''" [supervisor]="isSupervisor()" (changed)="data.reload()" /></section>}
+      @if(isExternal() && isSupervisor() && status()==='ASSIGNED'){<section class="card"><app-dispatch-readiness [orderId]="id()" (saved)="data.reload()" /></section>}
       @if (canAssign()) {
         <section class="card">
           <header>
