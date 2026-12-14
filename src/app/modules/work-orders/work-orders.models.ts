@@ -43,6 +43,7 @@ export interface WorkOrderItem {
 export interface WorkOrderDetail {
   workOrder: Row;
   accessMode?: 'OPERATE' | 'READ_ONLY' | 'COORDINATE';
+  executionPermissions?: {canOperate:boolean;canStart:boolean;reason:string|null;actorType:'INTERNAL_LEAD'|'EXTERNAL_COORDINATOR';coordinatorName:string|null;coordinatorUserId:string|null};
   assignments: Row[];
   people: Row[];
   materials: Row[];
