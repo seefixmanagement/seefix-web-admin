@@ -295,7 +295,7 @@
               </div>
             </div>
           }
-          @if(isSupervisor() && ((status()==='PENDING_ASSIGNMENT' && wo()?.['RouteType']!=='INTERNAL') || (status()==='ASSIGNED' && wo()?.['RouteType']==='INTERNAL' && wo()?.['ExecutionType']==='INTERNAL'))){<app-dispatch-readiness [orderId]="id()" (saved)="data.reload(); checkDispatchSuggestion()" />}
+          @if(isSupervisor() && status()==='PENDING_ASSIGNMENT' && wo()?.['RouteType']!=='INTERNAL'){<app-dispatch-readiness [orderId]="id()" (saved)="data.reload(); checkDispatchSuggestion()" />}
           <form [formGroup]="assignForm" (ngSubmit)="assign()">
             <mat-form-field class="full"><mat-label>Assigned party</mat-label><input matInput formControlName="assignedPartyName" placeholder="e.g. SEEFIX Electrical Team" /></mat-form-field>
             <!-- dynamic: the hint wraps to two lines in the narrow side column -->
