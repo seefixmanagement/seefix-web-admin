@@ -10,7 +10,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { ApiService } from '@app/core/http/api.service';
 import { UiService } from '@app/shared/services/ui.service';
 import { firstValueFrom } from 'rxjs';
-interface Delivery {Id:string;InternalLeadUserId?:string|null;Status:'PENDING_DELIVERY'|'DELIVERED'|'ACKNOWLEDGED';CoordinatorUserId:string;DeliveryChannel:string;DeliveredAt:string|null;DeliveryReference:string|null;AcknowledgedAt:string|null;AcknowledgmentReference:string|null}
+interface Delivery {Id:string;AdministrativeOnly?:boolean;InternalLeadUserId?:string|null;Status:'PENDING_DELIVERY'|'DELIVERED'|'ACKNOWLEDGED';CoordinatorUserId:string;DeliveryChannel:string;DeliveredAt:string|null;DeliveryReference:string|null;AcknowledgedAt:string|null;AcknowledgmentReference:string|null}
 interface Coordination {CoordinatorUserId:string;DeliveryChannel:string;EvidenceReference:string;ExpiresAt:string;WorkOrderUpdatedAt:string}
 interface Setup {order:{Status:string;UpdatedAt:string};coordination:Coordination|null;users:{id:string;name:string;role:string}[]}
 @Component({selector:'app-external-dispatch',imports: [SearchSelectComponent, SelectOptionsPipe, LocalDatetimePickerComponent,DatePipe,FormsModule,MatButtonModule,MatFormFieldModule,MatInputModule,MatSelectModule],templateUrl:'./external-dispatch.component.html',styles:[`:host{display:block;margin:12px 0}.panel{padding:12px;border:1px solid var(--mat-sys-outline-variant,#ccc);border-radius:8px}.fields{display:grid;gap:8px}.muted{opacity:.75}`]})
