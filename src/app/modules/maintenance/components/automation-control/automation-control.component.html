@@ -8,10 +8,6 @@
     <div class="controls"><mat-form-field><mat-label>Maintenance mode</mat-label><mat-select [(ngModel)]="mode"><mat-option value="MANUAL">Manual</mat-option><mat-option value="AUTOMATIC">Automatic</mat-option></mat-select></mat-form-field>
     <button mat-flat-button [disabled]="!canSave() || mode===state.automationMode" (click)="save()">Apply mode</button>
     @if(state.automationMode==='AUTOMATIC' || state.control.Mode==='AUTONOMOUS'){<button mat-stroked-button [disabled]="busy()" (click)="save(true)">Pause automation</button>}</div>
-    <div class="health-row"><div><strong>Separate qualified inspection</strong><p class="muted">Optional. Not a prerequisite for eligible direct maintenance.</p></div>
-    @if(inspectionEnabled()===null){<span>Setting unavailable</span>}@else{
-      <button mat-stroked-button (click)="changeInspectionSetting(!inspectionEnabled())" [disabled]="inspectionSaving()||busy()">{{inspectionEnabled()?'Enabled — disable':'Disabled — enable'}}</button>
-    }</div>
    </section>
    <section class="panel"><h3>System health</h3><p class="muted">Worker connection and most recent service heartbeat.</p>
     <p>Machine execution: <strong>{{state.machineExecutionAvailable?'Configured':'Not configured'}}</strong></p>
@@ -32,11 +28,11 @@
    <section class="tab-body">
     <h3>Workflow activity</h3><p class="muted">Track automated processing, blocked work and completed jobs. Showing the latest 50 records.</p>
     <div class="counts">@for(c of jobs()?.counts??[];track c.Status){<div class="metric"><span>{{jobStatus(c.Status)}}</span><strong>{{c.count}}</strong></div>}</div>
-    <div class="toolbar"><mat-radio-group aria-label="Activity filter" [ngModel]="jobFilter()" (ngModelChange)="jobFilter.set($event)"><mat-radio-button value="all">All activity</mat-radio-button><mat-radio-button value="inspection">Awaiting inspection</mat-radio-button><mat-radio-button value="exceptions">Needs attention</mat-radio-button></mat-radio-group>
+    <div class="toolbar"><mat-radio-group aria-label="Activity filter" [ngModel]="jobFilter()" (ngModelChange)="jobFilter.set($event)"><mat-radio-button value="all">All activity</mat-radio-button><mat-radio-button value="exceptions">Needs attention</mat-radio-button></mat-radio-group>
      <mat-form-field><mat-label>Search activity</mat-label><input matInput [ngModel]="jobSearch()" (ngModelChange)="jobSearch.set($event)"><mat-icon matSuffix>search</mat-icon></mat-form-field>
     </div>
     <div class="table-wrap"><table><thead><tr><th>Reference</th><th>Activity</th><th>Status</th><th>Reason / next step</th><th>Updated</th></tr></thead><tbody>
-    @for(j of visibleJobs();track j.Id){<tr><td><a [routerLink]="jobLink(j)">{{j.ReferenceNo || 'View record'}}</a></td><td>{{j.TaskType|humanize}}</td><td><span class="status" [class.good]="j.Status==='AWAITING_INSPECTION'||j.Status==='COMPLETED'" [class.warn]="j.Status==='FAILED'||j.Status==='HUMAN_REVIEW_REQUIRED'">{{jobStatus(j.Status)}}</span></td><td>{{jobReason(j)}}</td><td>{{j.UpdatedAt|date:'medium'}}</td></tr>}@empty{<tr><td colspan="5" class="empty">No matching workflow activity.</td></tr>}
+    @for(j of visibleJobs();track j.Id){<tr><td><a [routerLink]="jobLink(j)">{{j.ReferenceNo || 'View record'}}</a></td><td>{{j.TaskType==='ROUTING'?'Maintenance decision':(j.TaskType|humanize)}}</td><td><span class="status" [class.good]="j.Status==='COMPLETED'" [class.warn]="j.Status==='FAILED'||j.Status==='HUMAN_REVIEW_REQUIRED'">{{jobStatus(j.Status)}}</span></td><td>{{jobReason(j)}}</td><td>{{j.UpdatedAt|date:'medium'}}</td></tr>}@empty{<tr><td colspan="5" class="empty">No matching workflow activity.</td></tr>}
     </tbody></table></div>
    </section>
   </mat-tab>
