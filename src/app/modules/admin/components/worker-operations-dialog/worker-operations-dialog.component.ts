@@ -42,9 +42,20 @@ export class WorkerOperationsDialogComponent {
  readonly notice=signal('');
  readonly selectableSkills=computed(()=>this.activeSkills().filter(s=>s.id===this.editingId()||!this.data().qualifications.some(q=>q.SkillId===s.id)));
  readonly skillSearch=signal('');
- readonly visibleQualifications=computed(()=>{const q=this.skillSearch().trim().toLowerCase();return this.data().qualifications.filter(x=>!q||[this.skillName(x.SkillId),x.EvidenceReference,String(x.Proficiency),x.RevokedAt?'Revoked':''].join(' ').toLowerCase().includes(q));});
+ readonly showRevokedSkills=signal(false);
+ readonly showRevokedAvailability=signal(false);
+ readonly showRevokedLeave=signal(false);
+ readonly currentSkillCount=computed(()=>this.data().qualifications.filter(q=>!q.RevokedAt).length);
+ readonly revokedSkillCount=computed(()=>this.data().qualifications.filter(q=>!!q.RevokedAt).length);
+ readonly revokedAvailabilityCount=computed(()=>this.data().availability.filter(a=>!!a.RevokedAt).length);
+ readonly revokedLeaveCount=computed(()=>(this.data().leave??[]).filter(l=>!!l.RevokedAt).length);
+ readonly visibleQualifications=computed(()=>{const q=this.skillSearch().trim().toLowerCase();return this.data().qualifications.filter(x=>(this.showRevokedSkills()||!x.RevokedAt)&&(!q||[this.skillName(x.SkillId),x.EvidenceReference,String(x.Proficiency),this.qualificationStatus(x)].join(' ').toLowerCase().includes(q)));});
+ readonly visibleAvailability=computed(()=>this.data().availability.filter(a=>this.showRevokedAvailability()||!a.RevokedAt));
+ readonly visibleLeave=computed(()=>(this.data().leave??[]).filter(l=>this.showRevokedLeave()||!l.RevokedAt));
+ canEditSkill(q:Qualification):boolean{return this.activeSkills().some(s=>s.id===q.SkillId);}
+ toggleRevokedSkills():void{this.showRevokedSkills.update(v=>!v);if(!this.showRevokedSkills()&&this.data().qualifications.some(q=>q.SkillId===this.editingId()&&q.RevokedAt))this.startAdd();}
  qualificationStatus(q:Qualification):string{return q.RevokedAt?'Revoked':Date.parse(q.ExpiresAt)<=Date.now()?'Expired':'Active';}
- readonly hasSkills=computed(()=>this.data().qualifications.length>0);
+ readonly hasSkills=computed(()=>this.currentSkillCount()>0);
  startAdd():void{this.resetSkill();}
  closeSkillForm():void{this.resetSkill();}
  private resetSkill():void{this.editingId.set(null);this.skillId='';this.proficiency=3;this.evidence='';this.expiry='';}
@@ -73,8 +84,17 @@ export class WorkerOperationsDialogComponent {
  skillName(id:string):string{return this.skills().find(s=>s.id===id)?.name??id;}
  validDate(value:string):boolean{return /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)&&Number.isFinite(Date.parse(value));}
  qualificationValid():boolean{return this.selectableSkills().some(s=>s.id===this.skillId)&&Number.isInteger(this.proficiency)&&this.proficiency>=1&&this.proficiency<=5&&!!this.evidence.trim()&&this.evidence.trim().length<=500&&this.validDate(this.expiry)&&Date.parse(this.expiry)>Date.now();}
- availabilityValid():boolean{return this.validDate(this.from)&&this.validDate(this.until)&&Date.parse(this.until)>Math.max(Date.parse(this.from),Date.now())&&Date.parse(this.until)-Date.parse(this.from)<=31*86400000;}
+ availabilityValidationMessage():string{
+  if(!this.validDate(this.from)||!this.validDate(this.until))return 'Select both start and end dates and times.';
+  const start=Date.parse(this.from),end=Date.parse(this.until);
+  if(end<=start)return 'End must be after start.';
+  if(end<=Date.now())return 'End must be in the future.';
+  if(end-start>31*86400000)return 'Each availability period can span at most 31 days. Shorten the date range or record additional periods.';
+  return '';
+ }
+ availabilityValid():boolean{return !this.availabilityValidationMessage();}
  edit(q:Qualification):void{
+  if(!this.canEditSkill(q))return;
   this.editingId.set(q.SkillId);this.skillId=q.SkillId;this.proficiency=q.Proficiency;this.evidence=q.EvidenceReference;
   const d=new Date(q.ExpiresAt);this.expiry=new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);
  }
@@ -84,7 +104,7 @@ export class WorkerOperationsDialogComponent {
   await this.fetch();this.closeSkillForm();this.notice.set('Skill saved successfully.');
  });}
  async revokeQualification(q:Qualification):Promise<void>{
-  if(!await this.ui.confirm({title:'Revoke this skill?',message:'This removes the worker’s current qualification from future assignment eligibility. The saved record remains visible.',confirm:'Revoke',danger:true}))return;
+  if(!await this.ui.confirm({title:'Revoke this skill?',message:'This removes the worker’s current qualification from future assignment eligibility. The saved record remains in history under Show revoked.',confirm:'Revoke',danger:true}))return;
   return this.run(async()=>{
   await firstValueFrom(this.api.put(this.root+'/qualifications/'+q.SkillId,{revoked:true}));await this.fetch();if(this.editingId()===q.SkillId)this.startAdd();this.notice.set('Qualification revoked.');
  });}
