@@ -1,13 +1,13 @@
 <mat-expansion-panel>
- <mat-expansion-panel-header><mat-panel-title>{{phase()==='ROUTING'?'routing':'completion'}} decision</mat-panel-title></mat-expansion-panel-header>
+ <mat-expansion-panel-header><mat-panel-title>{{phase()==='ROUTING'?'AI Maintenance recommendation':'Completion decision'}}</mat-panel-title></mat-expansion-panel-header>
  <button mat-stroked-button type="button" [disabled]="busy()" (click)="refresh()">Refresh recommendation</button>
  @if(error()){<p role="alert">Decision unavailable. Manual workflow remains available.</p>}
  @if(state();as s){
   <p><strong>{{s.proposal.action}}</strong> — {{s.proposal.reason}}</p>
-  <p class="muted">Advisory result only. Execution requires active approved policy and the protected Worker lease. Rule: {{s.proposal.ruleIds.join(', ') || 'none'}}</p>
+  <p class="muted">Recommendation and decision rationale. Automatic mode executes eligible decisions; manual mode leaves the decision to the supervisor. Rule: {{s.proposal.ruleIds.join(', ') || 'none'}}</p>
   @for(f of facts();track f[0]){<div class="fact"><span>{{f[0]}}</span><strong>{{f[1]}}</strong></div>}
   @if(supervisor()&&s.proposal.sourceRevision){
-   <h3>{{phase()==='ROUTING'?'Independent routing evidence':'Independent technical sign-off'}}</h3>
+   <h3>{{phase()==='ROUTING'?'Verified exception evidence':'Independent technical sign-off'}}</h3>
    <div class="fields">
    @if(phase()==='ROUTING'){
     <mat-form-field><mat-label>Verified fact</mat-label><mat-select [(ngModel)]="kind"><mat-option value="SCOPE_CONFIRMED">Approved scope conditions verified</mat-option><mat-option value="NO_ACTION_VERIFIED">No action and hidden hazards excluded</mat-option><mat-option value="DUPLICATE_VERIFIED">Same active incident verified</mat-option></mat-select></mat-form-field>
