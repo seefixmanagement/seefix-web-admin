@@ -1,5 +1,4 @@
 import { SearchSelectComponent, SelectOptionsPipe } from '@app/shared/components/search-select/search-select.component';
-import { QualifiedInspectionComponent } from '../../components/qualified-inspection/qualified-inspection.component';
 import { MaintenanceDecisionComponent } from '@app/shared/components/maintenance-decision/maintenance-decision.component';
 import { DatePipe } from '@angular/common';
 import { Component, DestroyRef, computed, effect, inject, input, signal, untracked } from '@angular/core';
@@ -49,7 +48,7 @@ const DRAFT_FIELDS = [
 
 @Component({
   selector: 'app-report-detail-page',
-  imports: [SearchSelectComponent, SelectOptionsPipe, MaintenanceDecisionComponent, QualifiedInspectionComponent,
+  imports: [SearchSelectComponent, SelectOptionsPipe, MaintenanceDecisionComponent, 
     DatePipe, RouterLink, ReactiveFormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule,
     MatRadioModule, MatProgressBarModule, ReportLocationComponent, ...SHARED_IMPORTS,
   ],
