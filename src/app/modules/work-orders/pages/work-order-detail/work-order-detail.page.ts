@@ -33,7 +33,16 @@ const { maxFiles: MAX_FILES, maxMb: MAX_MB, maxBytes: MAX_BYTES, types: IMAGE_TY
 /** seefix-agents CompletionAssessmentResult, as stored by the API (snake_case). */
 interface CompletionAssessment {
   visual_result?: string;
+  original_defects?: {id:number; component?:string; condition?:string}[];
   model_response?: {
+    location_match?: string;
+    image_usability?: string;
+    comparison_coverage?: string;
+    repair_progress?: string;
+    additional_concern?: string;
+    visible_issue_improved?: boolean;
+    visible_issue_no_longer_observed?: boolean;
+    defect_comparisons?: {id:number; outcome:string}[];
     summary?: string;
     observed_changes?: string[];
     limitations?: string[];
@@ -115,6 +124,40 @@ export class WorkOrderDetailPage implements OnDestroy {
   readonly isSupervisor = computed(() => this.session.has(...SUPERVISOR));
   readonly isAdmin = computed(() => this.session.has('ADMIN'));
   readonly assessment = computed(() => this.completion.value()?.['assessment'] as CompletionAssessment | undefined);
+  readonly legacyComparisonConflict = computed(() => {
+    const a=this.assessment(), m=a?.model_response, ds=m?.defect_comparisons;
+    return !a?.prompt_version?.startsWith('facility-completion-v9') && !!ds?.length &&
+      ds.every(d=>d.outcome==='not_visible') &&
+      (m?.visible_issue_still_present===true || m?.visible_issue_improved===false || m?.insufficient_completion_image===true);
+  });
+  readonly completionVisualLabel = computed(() => {
+    const m=this.assessment()?.model_response;
+    if(this.legacyComparisonConflict())return 'Inconsistent legacy assessment — recheck recommended';
+    if(m?.location_match==='different')return 'Different location';
+    if(m?.location_match==='uncertain')return 'Location not verified';
+    if(m?.additional_visible_concern)return 'Additional visible concern';
+    switch(m?.repair_progress){
+      case 'resolved': return 'Visible issue no longer observed';
+      case 'improved': return 'Visible improvement';
+      case 'partial': return 'Partially repaired';
+      case 'unchanged': return 'Issue still visible';
+      case 'unverifiable': return 'Insufficient comparison evidence';
+      default: return humanize(String(this.completion.value()?.['visualResult'] ?? this.wo()?.['CompletionVisualResult'] ?? 'pending'));
+    }
+  });
+  defectOutcomeLabel(outcome:string):string {
+    return ({not_visible:'No longer apparent',improved:'Partly improved',remains:'Still visible',unverifiable:'Not verifiable'} as Record<string,string>)[outcome] ?? 'Not verified';
+  }
+  defectDescription(id:number):string {
+    const defect=this.assessment()?.original_defects?.find(d=>d.id===id);
+    return [defect?.component,defect?.condition].filter(Boolean).join(' — ') || 'Original finding '+id;
+  }
+  async recheckCompletion():Promise<void>{
+    if(!this.isSupervisor()||this.busy())return;
+    const reason=await this.ui.confirm({title:'Recheck completion evidence?',message:'Run the active Completion Agent again using the existing before and after photographs. The previous result is retained in the audit log. Work order status does not change.',confirm:'Recheck',input:{label:'Reason for recheck',required:true}});
+    if(typeof reason!=='string'||reason.trim().length<3||reason.trim().length>500)return;
+    await this.run(()=>this.workOrders.recheckCompletion(this.id(),reason.trim()),'Completion assessment queued.');
+  }
   /** Duration, crew and labor rows, plus material item counts. */
   readonly plannedVsActual = computed((): PlannedVsActual[] => {
     const pva = this.assessment()?.planned_vs_actual ?? {};

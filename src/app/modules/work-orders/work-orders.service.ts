@@ -38,6 +38,9 @@ export class WorkOrdersService {
   }
 
   /** Advisory AI completion check (Agent, or DB fallback when the Agent is down). */
+  recheckCompletion(id: string, reason: string) {
+    return this.api.post(`/api/work-orders/${id}/completion-recheck`, {reason});
+  }
   completionStatus(id: string) {
     return this.api.get<Row>(`/api/work-orders/${id}/completion-status`);
   }

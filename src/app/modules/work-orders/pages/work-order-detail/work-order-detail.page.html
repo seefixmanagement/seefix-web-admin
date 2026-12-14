@@ -47,21 +47,31 @@
             <div>
               <strong>AI completion check: {{ (completion.value()?.['completionAgentStatus'] ?? w['CompletionAgentStatus']) | humanize }}</strong>
               <p>
-                Visual result: {{ ((completion.value()?.['visualResult'] ?? w['CompletionVisualResult']) | humanize) || 'pending' }}.
+                Visual result: {{ completionVisualLabel() }}.
                 Advisory only; the Maintenance Supervisor decides acceptance.
               </p>
             </div>
           </div>
+          @if(isSupervisor() && status()==='COMPLETION_SUBMITTED' && ['COMPLETED','FAILED'].includes($any(completion.value()?.['completionAgentStatus'] ?? w['CompletionAgentStatus']))){
+            <button mat-stroked-button type="button" (click)="recheckCompletion()" [disabled]="busy()" style="margin-top:12px"><mat-icon>refresh</mat-icon>Recheck AI completion</button>
+          }
           @if (assessment(); as a) {
             <div class="assessment">
               <div class="flags">
-                <app-status-chip [value]="a.visual_result" />
-                @if (a.model_response?.visible_issue_still_present) { <span class="chip tone-warn">Issue still visible</span> }
-                @if (a.model_response?.additional_visible_concern) { <span class="chip tone-warn">New concern spotted</span> }
-                @if (a.model_response?.insufficient_completion_image) { <span class="chip tone-muted">Photo not clear enough</span> }
+                @if (legacyComparisonConflict()) {
+                  <span class="chip tone-warn">Inconsistent legacy assessment</span>
+                } @else {
+                  <span class="chip">{{ completionVisualLabel() }}</span>
+                  @if(a.model_response?.repair_progress && a.model_response?.additional_visible_concern && a.model_response?.visible_issue_improved){<span class="chip">Visible improvement also observed</span>}
+                  @if(a.model_response?.comparison_coverage==='partial'){<span class="chip tone-muted">Partial comparison coverage</span>}
+                  @if(a.model_response?.image_usability==='limited'){<span class="chip tone-muted">Limited view</span>}
+                  @if(a.model_response?.image_usability==='unusable'){<span class="chip tone-muted">Images not comparable</span>}
+                  @if(a.model_response?.additional_concern==='uncertain'){<span class="chip tone-muted">Other concerns not verified</span>}
+                  @if(!a.model_response?.repair_progress && a.model_response?.additional_visible_concern){<span class="chip tone-warn">New concern spotted</span>}
+                }
               </div>
               @if (a.model_response?.summary) {
-                <label>Summary</label>
+                <label>{{ legacyComparisonConflict() ? 'Previous model summary (inconsistent)' : 'Summary' }}</label>
                 <p>{{ a.model_response?.summary }}</p>
               }
               @if (a.model_response?.observed_changes?.length) {
@@ -69,6 +79,18 @@
                 <ul>
                   @for (c of a.model_response?.observed_changes; track $index) { <li>{{ c }}</li> }
                 </ul>
+              }
+              @if (a.model_response?.defect_comparisons?.length) {
+                <label>Original defect comparisons</label>
+                <table class="pva">
+                  <thead><tr><th>Recorded finding</th><th>Visual observation</th></tr></thead>
+                  <tbody>
+                    @for(d of a.model_response?.defect_comparisons ?? []; track $index){
+                      <tr><td>{{ defectDescription(d.id) }}</td><td>{{ defectOutcomeLabel(d.outcome) }}</td></tr>
+                    }
+                  </tbody>
+                </table>
+                @if(legacyComparisonConflict()){<p class="muted small">The previous overall result contradicts the individual observations. A new assessment is recommended before relying on this result.</p>}
               }
               @if (plannedVsActual().length) {
                 <label>Planned vs actual</label>
