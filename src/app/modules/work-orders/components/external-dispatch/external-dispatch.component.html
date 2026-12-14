@@ -3,7 +3,9 @@
  @if(error()){<p role="alert">External dispatch records unavailable.</p>}
  <button mat-stroked-button type="button" [disabled]="busy()" (click)="refresh()">Refresh coordination</button>
  @if(setup();as s){
- <p class="muted">The approved Procurement party and physical lead are retained. Select the authorized system coordinator separately.</p>
+ <p class="muted">The approved Procurement provider is retained. Automatic mode selects a qualified, available SEEFIX employee. You can also designate an eligible coordinator here.</p>
+ <p class="muted">Required: External Maintenance Coordination and Maintenance Work Order Management, proficiency 2 or higher. Current availability and approved leave are checked.</p>
+ @if(!s.users.length){<p role="status">Awaiting an eligible coordinator. Record verified coordination qualifications and availability in Users → Manage skills.</p>}
  <div class="fields">
   <app-search-select label="System coordinator" [(ngModel)]="coordinator" [options]="s.users | selectOptions:'id':'name,role'" />
   <mat-form-field><mat-label>Delivery channel</mat-label><mat-select [(ngModel)]="channel">@for(c of ['DIRECT_COORDINATION','DOCUMENT','EMAIL'];track c){<mat-option [value]="c">{{c}}</mat-option>}</mat-select></mat-form-field>
