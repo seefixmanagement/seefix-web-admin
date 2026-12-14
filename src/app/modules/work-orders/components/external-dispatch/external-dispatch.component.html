@@ -1,37 +1,26 @@
 <div class="panel">
- <h3>External dispatch coordination</h3>
- @if(error()){<p role="alert">External dispatch records unavailable.</p>}
- <button mat-stroked-button type="button" [disabled]="busy()" (click)="refresh()">Refresh coordination</button>
- @if(setup();as s){
- <p class="muted">The approved Procurement provider is retained. Automatic mode selects a qualified, available SEEFIX employee. You can also designate an eligible coordinator here.</p>
- <p class="muted">Required: External Maintenance Coordination and Maintenance Work Order Management, proficiency 2 or higher. Current availability and approved leave are checked.</p>
- @if(!s.users.length){<p role="status">Awaiting an eligible coordinator. Record verified coordination qualifications and availability in Users → Manage skills.</p>}
- <div class="fields">
-  <app-search-select label="System coordinator" [(ngModel)]="coordinator" [options]="s.users | selectOptions:'id':'name,role'" />
-  <mat-form-field><mat-label>Delivery channel</mat-label><mat-select [(ngModel)]="channel">@for(c of ['DIRECT_COORDINATION','DOCUMENT','EMAIL'];track c){<mat-option [value]="c">{{c}}</mat-option>}</mat-select></mat-form-field>
-  <mat-form-field><mat-label>Verification reference</mat-label><input matInput maxlength="500" [(ngModel)]="reference"></mat-form-field>
-  <app-local-datetime-picker class="wide" label="Verification expires" [(value)]="expiry" [disabled]="busy()" />
- </div>
- <button mat-flat-button type="button" [disabled]="!validSetup()" (click)="save()">Save coordinator</button>
- @if(hybrid()){
- <h4>Verified hybrid support</h4><p class="muted">Optional internal crew for the approved external outcome. An active hybrid plan cannot silently downgrade to external-only dispatch.</p>
- <div class="fields"><mat-form-field><mat-label>Internal crew size (1–8)</mat-label><input matInput type="number" min="1" max="8" [(ngModel)]="crewSize"></mat-form-field>
- <mat-form-field><mat-label>Department / trade (optional)</mat-label><input matInput maxlength="180" [(ngModel)]="department"></mat-form-field>
- <mat-form-field><mat-label>Approved support scope reference</mat-label><input matInput maxlength="500" [(ngModel)]="hybridReference"></mat-form-field>
- <app-local-datetime-picker class="wide" label="Verification expires" [(value)]="hybridExpiry" [disabled]="busy()" /></div>
- <button mat-stroked-button type="button" [disabled]="busy()||!hybridReference.trim()||!hybridExpiry" (click)="saveHybrid()">Save verified hybrid plan</button>
+ <h2>External coordinator</h2>
+ @if(error()){<p role="alert">Coordinator information unavailable. Refresh to try again.</p>}
+ <button mat-stroked-button type="button" [disabled]="busy()" (click)="refresh()">Refresh coordinator</button>
+ @if(options();as o){
+  @if(o.hybrid){<p>Existing verified hybrid support plan requires its own dispatch review. The approved plan is retained.</p>}
+  @else if(o.automatic.length){
+   <p><strong>Automatic matching available.</strong> The dispatch engine selects the qualified employee automatically.</p>
+   <p>Recommended coordinator: {{o.automatic[0].name}}</p>
+  }@else{
+   <p><strong>No automatic match.</strong> Assign a suitable Maintenance Staff member or Worker manually. The Procurement provider and physical lead are unchanged.</p>
+   @if(o.manual.length){
+    <div class="fields">
+     <app-search-select label="System coordinator" [(ngModel)]="coordinator" [options]="o.manual | selectOptions:'id':'name,role'" />
+     <mat-form-field><mat-label>Reason for manual assignment</mat-label><input matInput maxlength="500" [(ngModel)]="reason"></mat-form-field>
+    </div>
+    <button mat-flat-button type="button" [disabled]="!valid()" (click)="assign()">Assign coordinator</button>
+   }@else{<p>No active, non-conflicting employees are available for manual assignment.</p>}
+  }
+ }@else if(dispatch();as d){
+  <p>Coordinator assigned {{d.JobId===null?'manually by supervisor':'automatically'}}. Provider and physical lead remain unchanged.</p>
+  @if(d.InternalLeadUserId){<p>Hybrid internal support is retained.</p>}
+  <mat-form-field><mat-label>Reset reason (only if changing coordinator)</mat-label><input matInput maxlength="500" [(ngModel)]="resetReason"></mat-form-field>
+  <button mat-stroked-button type="button" [disabled]="busy()||!resetReason.trim()" (click)="reset()">Reset assignment</button>
  }
- }@else if(delivery();as d){
- @if(d.AdministrativeOnly){<p><strong>Provider assigned — awaiting coordination.</strong> This does not authorize physical work. Actual delivery, acknowledgment and verified work readiness are still required.</p>}
- <p>Delivery status: <strong>{{d.Status}}</strong> · {{d.DeliveryChannel}}</p>
- @if(d.InternalLeadUserId){<p>Hybrid internal support lead: {{d.InternalLeadUserId}}</p>}
- @if(supervisor()&&status()==='ASSIGNED'){<div class="fields"><mat-form-field><mat-label>Pre-start reset reason</mat-label><input matInput maxlength="500" [(ngModel)]="resetReason"></mat-form-field></div><button mat-stroked-button type="button" [disabled]="busy()||!resetReason.trim()" (click)="reset()">Reset dispatch</button>}
- @if(d.DeliveredAt){<p>Delivered {{d.DeliveredAt | date:'medium'}} · {{d.DeliveryReference}}</p>}
- @if(d.AcknowledgedAt){<p>Acknowledged {{d.AcknowledgedAt | date:'medium'}} · {{d.AcknowledgmentReference}}</p>}
- @if(d.Status!=='ACKNOWLEDGED'){<p>Work cannot start until actual delivery and acknowledgment are recorded.</p>}
- @if(canRecord()&&d.Status!=='ACKNOWLEDGED'&&status()==='ASSIGNED'){
-  <div class="fields"><mat-form-field><mat-label>{{d.Status==='PENDING_DELIVERY'?'Delivery evidence reference':'Acknowledgment evidence reference'}}</mat-label><input matInput maxlength="500" [(ngModel)]="deliveryReference"></mat-form-field></div>
-  <button mat-flat-button type="button" [disabled]="busy()||!deliveryReference.trim()" (click)="record()">{{d.Status==='PENDING_DELIVERY'?'Record delivery':'Record acknowledgment'}}</button>
- }
- }@else if(!busy()){<p>No automated external dispatch record.</p>}
 </div>

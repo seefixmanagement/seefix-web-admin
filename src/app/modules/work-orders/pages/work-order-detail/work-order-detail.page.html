@@ -224,11 +224,9 @@
         </dl>
         <div class="props-actions">
           @if (status() === 'ASSIGNED') {
-            @if(canStartWork()){
-              <button mat-flat-button (click)="start()" [disabled]="busy()"><mat-icon>play_arrow</mat-icon>{{isExternal()?'Record contractor work start':'Start work'}}</button>
-            }@else{
-              <p class="muted">{{executionPermissions()?.reason || 'Start permission unavailable. Refresh the work order.'}}</p>
-            }
+            <button mat-flat-button (click)="start()" [disabled]="busy() || !canStartWork()"><mat-icon>play_arrow</mat-icon>{{isExternal()?'Record contractor work start':'Start work'}}</button>
+            @if(!canStartWork()){<p class="muted">{{executionPermissions()?.reason || 'Start permission unavailable. Refresh the work order.'}}</p>}
+            @else if(isExternal()){<p class="muted">Record actual contractor commencement once the approved scope and qualified site authorization are confirmed. No separate delivery or acceptance form is required.</p>}
           }
           @for (t of nextStatuses(); track t) {
             <button mat-stroked-button (click)="setStatus(t)" [disabled]="busy()">{{ t === 'IN_PROGRESS' ? 'Resume work' : 'Set ' + (t | humanize) }}</button>
@@ -244,14 +242,8 @@
       </section>
 
       @if(status()==='COMPLETION_SUBMITTED' && isStaff()){<app-maintenance-decision [entityId]="id()" phase="COMPLETION" [supervisor]="isSupervisor()" (changed)="data.reload()" />}
-      @if(isExternal() && (status()!=='PENDING_ASSIGNMENT'||isSupervisor())){<section class="card"><app-external-dispatch [orderId]="id()" [status]="status() || ''" [supervisor]="isSupervisor()" (changed)="data.reload()" /></section>}
-      @if(isExternal() && isSupervisor() && status()==='ASSIGNED'){<section class="card"><app-dispatch-readiness [orderId]="id()" (saved)="data.reload()" /></section>}
-      @if (canAssign() && isExternal() && status() === 'ASSIGNED' && wo()?.['AssignedBy'] === 'f3000000-0000-4000-8000-000000000001') {
-        <section class="card">
-          <h2>External coordinator changes</h2>
-          <p class="muted">The approved Procurement provider and physical lead are retained. To change the system coordinator before work starts, a Maintenance Supervisor or Admin must use Reset dispatch in External dispatch coordination. Automatic dispatch will check current qualifications and availability again.</p>
-        </section>
-      } @else if (canAssign()) {
+      @if(isExternal() && isSupervisor() && ['PENDING_ASSIGNMENT','ASSIGNED'].includes(status() || '')){<section class="card"><app-external-dispatch [orderId]="id()" [status]="status() || ''" [supervisor]="isSupervisor()" (changed)="data.reload()" /></section>}
+      @if (canAssign() && !isExternal()) {
         <section class="card">
           <header>
             <h2>{{ status() === 'ASSIGNED' ? 'Reassign' : 'Dispatch' }}</h2>

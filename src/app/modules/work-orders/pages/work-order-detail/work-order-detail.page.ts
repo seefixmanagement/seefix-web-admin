@@ -262,7 +262,7 @@ export class WorkOrderDetailPage implements OnDestroy {
     if (!this.canStartWork()) return;
     const proxy=this.executionPermissions()?.actorType==='EXTERNAL_COORDINATOR';
     if(proxy){
-      const reference=await this.ui.confirm({title:'Record contractor work start?',message:'Record only if the external provider has actually begun the authorized work. Your account is recorded as the university coordinator, not the contractor.',confirm:'Record work start',input:{label:'Actual start confirmation / reference',required:true}});
+      const reference=await this.ui.confirm({title:'Record contractor work start?',message:'Confirm the contractor has actually begun work within the approved scope, with qualified site safety clearance and required authorization in place. Record the actual start and clearance reference. You are recording on behalf of the contractor, not granting safety clearance.',confirm:'Record work start',input:{label:'Actual start / safety authorization reference',required:true}});
       if(typeof reference!=='string'||!reference.trim()||reference.trim().length>500)return;
       await this.run(()=>this.workOrders.start(this.id(),reference.trim()),'Contractor work start recorded.');
     }else{

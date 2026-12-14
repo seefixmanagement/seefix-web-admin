@@ -55,7 +55,7 @@ export class WorkOrdersService {
   }
 
   start(id: string, startReference?: string) {
-    return this.api.post(`/api/work-orders/${id}/start`, startReference ? {startReference} : {});
+    return this.api.post(`/api/work-orders/${id}/start`, startReference ? {startReference,confirmSafeStart:true} : {});
   }
 
   setStatus(id: string, status: string, message: string) {
