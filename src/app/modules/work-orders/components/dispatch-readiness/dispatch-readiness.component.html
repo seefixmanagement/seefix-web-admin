@@ -1,13 +1,13 @@
 <div class="panel">
  <h3>{{state()?.Status==='ASSIGNED'?'Execution clearance':'Ready to assign?'}}</h3>
- <p class="muted">Confirm the resources and access actually available for this work. Unconfirmed items keep it waiting.</p>
+ <p class="muted">Confirm actual resources and access before physical execution.</p>
  @if(error()){<p role="alert">Readiness records unavailable. Manual workflow remains available.</p>}
  <button mat-stroked-button type="button" (click)="refresh()" [disabled]="busy()">Refresh readiness</button>
  @if(state();as s){
   @if(s.readiness){<p>Last verified {{s.readiness.VerifiedAt | date:'medium'}} · {{s.CurrentRevision?'Current order revision':'Stale order revision'}} · expires {{s.readiness.ExpiresAt | date:'medium'}}</p>}
   @if(canSave()){
    @if(s.AdministrativeExternal){<p>The approved contractor is assigned for coordination. Confirm the actual scope, resources and safe-work authorization before starting.</p>}
-   @if(s.AdministrativeInternal){<p>Internal maintenance has already been selected. Record the verified corrective scope and qualified site clearance here before automatic assignment. This is not another maintenance decision.</p>}
+   @if(s.AdministrativeInternal){<p>Internal maintenance has already been selected. Record the verified corrective scope and qualified site clearance before physical execution, not before lead assignment.</p>}
    @if(canEditPlan()){<mat-checkbox [(ngModel)]="editPlan">Change schedule or crew size</mat-checkbox>}
    @else{<p>Procurement plan is retained from its authorized outcome.</p>}
    @if(editPlan){
