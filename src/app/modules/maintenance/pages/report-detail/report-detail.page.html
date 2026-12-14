@@ -85,7 +85,6 @@
       </section>
 
       @if (session.has('ADMIN','MAINTENANCE_SUPERVISOR','MAINTENANCE_STAFF','WORKER')) {
-        <app-qualified-inspection [reportId]="id()" />
       }
 
       <section class="card">
@@ -128,10 +127,10 @@
         }
       </section>
 
-      @if(canReview()){<app-maintenance-decision [entityId]="id()" phase="ROUTING" [supervisor]="session.has('ADMIN','MAINTENANCE_SUPERVISOR')" (changed)="data.reload()" />}
       @if (canReview()) {
         <section class="card" id="review">
-          <h2>Maintenance Review decision</h2>
+          <h2>Maintenance Review</h2>
+          <app-maintenance-decision [entityId]="id()" phase="ROUTING" [supervisor]="session.has('ADMIN','MAINTENANCE_SUPERVISOR')" (changed)="data.reload()" />
           <form [formGroup]="form" (ngSubmit)="submitReview()">
             <mat-radio-group formControlName="decision" class="decisions" aria-label="Decision">
               <mat-radio-button value="INTERNAL" [disabled]="!canRoute()">Internal</mat-radio-button>
