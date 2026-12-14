@@ -130,7 +130,10 @@ export class WorkOrderDetailPage implements OnDestroy {
   readonly closed = computed(() => ['COMPLETED', 'CANCELLED'].includes(this.status() ?? ''));
   readonly isExternal = computed(() => this.wo()?.['RouteType']==='PROCUREMENT' && ['AGENCY','CONTRACTOR','INDIVIDUAL','GROUP'].includes(this.wo()?.['ExecutionType']));
   readonly canAssign = computed(() => this.isStaff() && ['PENDING_ASSIGNMENT', 'ASSIGNED'].includes(this.status() ?? ''));
-  readonly nextStatuses = computed(() => this.readOnlyCrew()?[]:NEXT_STATUS[this.status() ?? ''] ?? []);
+  readonly executionPermissions = computed(() => this.data.value()?.executionPermissions);
+  readonly canOperateWork = computed(() => this.executionPermissions()?.canOperate === true);
+  readonly canStartWork = computed(() => this.executionPermissions()?.canStart === true);
+  readonly nextStatuses = computed(() => !this.canOperateWork()?[]:NEXT_STATUS[this.status() ?? ''] ?? []);
   readonly completionPhotos = computed(() =>
     (this.data.value()?.images ?? []).filter((i) => i['ImageType'] === 'COMPLETION').map((i) => i['SecureUrl'] as string),
   );
@@ -256,8 +259,16 @@ export class WorkOrderDetailPage implements OnDestroy {
   }
 
   async start(): Promise<void> {
-    if (!(await this.ui.confirm({ title: 'Start work?', message: 'Status changes to In progress and the reporter is notified.', confirm: 'Start' }))) return;
-    await this.run(() => this.workOrders.start(this.id()), 'Work started.');
+    if (!this.canStartWork()) return;
+    const proxy=this.executionPermissions()?.actorType==='EXTERNAL_COORDINATOR';
+    if(proxy){
+      const reference=await this.ui.confirm({title:'Record contractor work start?',message:'Record only if the external provider has actually begun the authorized work. Your account is recorded as the university coordinator, not the contractor.',confirm:'Record work start',input:{label:'Actual start confirmation / reference',required:true}});
+      if(typeof reference!=='string'||!reference.trim()||reference.trim().length>500)return;
+      await this.run(()=>this.workOrders.start(this.id(),reference.trim()),'Contractor work start recorded.');
+    }else{
+      if(!(await this.ui.confirm({title:'Start work?',message:'Confirm you are starting the assigned work. Status changes to In progress and the reporter is notified.',confirm:'Start'})))return;
+      await this.run(()=>this.workOrders.start(this.id()),'Work started.');
+    }
   }
 
   async setStatus(target: string): Promise<void> {
