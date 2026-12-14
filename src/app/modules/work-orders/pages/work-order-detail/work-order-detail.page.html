@@ -104,7 +104,7 @@
 
       @if (!closed() && !readOnlyCrew()) {
         <mat-accordion multi>
-          @if (status() === 'IN_PROGRESS') {
+          @if (status() === 'IN_PROGRESS' && canOperateWork()) {
             <mat-expansion-panel [expanded]="true">
               <mat-expansion-panel-header><mat-panel-title>Submit completion</mat-panel-title></mat-expansion-panel-header>
               <form [formGroup]="completionForm" (ngSubmit)="submitCompletion()">
@@ -215,6 +215,7 @@
           <dt>Status</dt><dd><app-status-chip [value]="w['Status']" /></dd>
           <dt>{{ status() === 'PENDING_ASSIGNMENT' && w['ProcurementOutcomeId'] ? 'Selected provider' : 'Assigned to' }}</dt><dd>{{ w['AssignedPartyName'] ?? 'Unassigned' }}</dd>
           <dt>{{ status() === 'PENDING_ASSIGNMENT' && w['ProcurementOutcomeId'] ? 'Proposed lead' : 'Responsible lead' }}</dt><dd>{{ w['ResponsibleLeadName'] ?? '—' }}</dd>
+          @if(executionPermissions()?.coordinatorName; as coordinator){<dt>University coordinator</dt><dd>{{coordinator}}</dd>}
           <dt>Lead contact</dt><dd>{{ w['ResponsibleLeadContact'] ?? w['ResponsibleLeadEmail'] ?? '—' }}</dd>
           <dt>Assigned</dt><dd>{{ (w['AssignedAt'] | date: 'MMM d, h:mm a') ?? '—' }}</dd>
           <dt>Started</dt><dd>{{ (w['StartedAt'] | date: 'MMM d, h:mm a') ?? '—' }}</dd>
@@ -222,8 +223,12 @@
           @if(!readOnlyCrew()){<dt>Report</dt><dd><a [routerLink]="['/reports', w['ReportId']]">Open report</a></dd>}
         </dl>
         <div class="props-actions">
-          @if (status() === 'ASSIGNED' && !readOnlyCrew()) {
-            <button mat-flat-button (click)="start()" [disabled]="busy()"><mat-icon>play_arrow</mat-icon>Start work</button>
+          @if (status() === 'ASSIGNED') {
+            @if(canStartWork()){
+              <button mat-flat-button (click)="start()" [disabled]="busy()"><mat-icon>play_arrow</mat-icon>{{isExternal()?'Record contractor work start':'Start work'}}</button>
+            }@else{
+              <p class="muted">{{executionPermissions()?.reason || 'Start permission unavailable. Refresh the work order.'}}</p>
+            }
           }
           @for (t of nextStatuses(); track t) {
             <button mat-stroked-button (click)="setStatus(t)" [disabled]="busy()">{{ t === 'IN_PROGRESS' ? 'Resume work' : 'Set ' + (t | humanize) }}</button>
