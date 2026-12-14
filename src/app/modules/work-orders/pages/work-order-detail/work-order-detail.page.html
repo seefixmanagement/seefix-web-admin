@@ -246,7 +246,12 @@
       @if(status()==='COMPLETION_SUBMITTED' && isStaff()){<app-maintenance-decision [entityId]="id()" phase="COMPLETION" [supervisor]="isSupervisor()" (changed)="data.reload()" />}
       @if(isExternal() && (status()!=='PENDING_ASSIGNMENT'||isSupervisor())){<section class="card"><app-external-dispatch [orderId]="id()" [status]="status() || ''" [supervisor]="isSupervisor()" (changed)="data.reload()" /></section>}
       @if(isExternal() && isSupervisor() && status()==='ASSIGNED'){<section class="card"><app-dispatch-readiness [orderId]="id()" (saved)="data.reload()" /></section>}
-      @if (canAssign()) {
+      @if (canAssign() && isExternal() && status() === 'ASSIGNED' && wo()?.['AssignedBy'] === 'f3000000-0000-4000-8000-000000000001') {
+        <section class="card">
+          <h2>External coordinator changes</h2>
+          <p class="muted">The approved Procurement provider and physical lead are retained. To change the system coordinator before work starts, a Maintenance Supervisor or Admin must use Reset dispatch in External dispatch coordination. Automatic dispatch will check current qualifications and availability again.</p>
+        </section>
+      } @else if (canAssign()) {
         <section class="card">
           <header>
             <h2>{{ status() === 'ASSIGNED' ? 'Reassign' : 'Dispatch' }}</h2>
@@ -284,7 +289,7 @@
             <mat-form-field class="full"><mat-label>Lead name</mat-label><input matInput formControlName="responsibleLeadName" /></mat-form-field>
             <mat-form-field class="full"><mat-label>Lead contact</mat-label><input matInput formControlName="responsibleLeadContact" /></mat-form-field>
             <mat-form-field class="full"><mat-label>Lead email</mat-label><input matInput formControlName="responsibleLeadEmail" /></mat-form-field>
-            <mat-form-field class="full"><mat-label>Reason (optional)</mat-label><input matInput formControlName="reason" /></mat-form-field>
+            <mat-form-field class="full"><mat-label>{{ status() === 'ASSIGNED' && wo()?.['AssignedBy'] === 'f3000000-0000-4000-8000-000000000001' ? 'Override reason (required)' : 'Reason (optional)' }}</mat-label><input matInput formControlName="reason" /></mat-form-field>
             <button mat-flat-button type="submit" class="full" [disabled]="busy()">{{ status() === 'ASSIGNED' ? 'Reassign' : 'Dispatch' }}</button>
           </form>
         </section>
