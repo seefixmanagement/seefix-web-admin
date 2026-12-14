@@ -6,6 +6,7 @@
  @if(state();as s){
   @if(s.readiness){<p>Last verified {{s.readiness.VerifiedAt | date:'medium'}} · {{s.CurrentRevision?'Current order revision':'Stale order revision'}} · expires {{s.readiness.ExpiresAt | date:'medium'}}</p>}
   @if(s.Status==='PENDING_ASSIGNMENT'){
+   @if(s.AdministrativeInternal){<p>Internal maintenance has already been selected. Record the verified corrective scope and qualified site clearance here before automatic assignment. This is not another maintenance decision.</p>}
    @if(canEditPlan()){<mat-checkbox [(ngModel)]="editPlan">Change schedule or crew size</mat-checkbox>}
    @else{<p>Procurement plan is retained from its authorized outcome.</p>}
    @if(editPlan){
@@ -25,6 +26,7 @@
     <mat-checkbox [(ngModel)]="authorization">Required authorization verified</mat-checkbox>
    </div>
    <div class="fields">
+    @if(s.AdministrativeInternal){<mat-form-field class="wide"><mat-label>Verified corrective scope</mat-label><textarea matInput rows="3" maxlength="4000" [(ngModel)]="verifiedScope"></textarea></mat-form-field><mat-form-field class="wide"><mat-label>Qualified site clearance / authorization reference</mat-label><input matInput maxlength="500" [(ngModel)]="clearance"></mat-form-field>}
     <mat-form-field class="wide"><mat-label>Readiness note / reference</mat-label><input matInput maxlength="500" [(ngModel)]="reference"></mat-form-field>
     <app-local-datetime-picker class="wide" label="Ready until" [(value)]="expiry" [disabled]="busy()" />
    </div>
