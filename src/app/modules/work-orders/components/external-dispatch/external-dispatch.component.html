@@ -20,6 +20,7 @@
  <button mat-stroked-button type="button" [disabled]="busy()||!hybridReference.trim()||!hybridExpiry" (click)="saveHybrid()">Save verified hybrid plan</button>
  }
  }@else if(delivery();as d){
+ @if(d.AdministrativeOnly){<p><strong>Provider assigned — awaiting coordination.</strong> This does not authorize physical work. Actual delivery, acknowledgment and verified work readiness are still required.</p>}
  <p>Delivery status: <strong>{{d.Status}}</strong> · {{d.DeliveryChannel}}</p>
  @if(d.InternalLeadUserId){<p>Hybrid internal support lead: {{d.InternalLeadUserId}}</p>}
  @if(supervisor()&&status()==='ASSIGNED'){<div class="fields"><mat-form-field><mat-label>Pre-start reset reason</mat-label><input matInput maxlength="500" [(ngModel)]="resetReason"></mat-form-field></div><button mat-stroked-button type="button" [disabled]="busy()||!resetReason.trim()" (click)="reset()">Reset dispatch</button>}
