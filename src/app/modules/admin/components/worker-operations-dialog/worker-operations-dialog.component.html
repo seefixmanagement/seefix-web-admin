@@ -5,7 +5,7 @@
   @if(notice()){<p class="notice" role="status">{{notice()}}</p>}
   @if(loaded()){
   <mat-tab-group preserveContent>
-    <mat-tab [label]="'Skills ('+data().qualifications.length+')'">
+    <mat-tab [label]="'Skills ('+currentSkillCount()+')'">
       <div class="workspace">
         <section class="editor" aria-label="Skill form">
           <h3>{{editingId() ? 'Edit saved skill' : 'Add a skill'}}</h3>
@@ -19,29 +19,30 @@
           <div class="actions"><button mat-flat-button (click)="saveQualification()" [disabled]="busy() || !qualificationValid()">{{editingId()?'Save changes':'Add skill'}}</button><button mat-button (click)="startAdd()" [disabled]="busy()">{{editingId()?'Cancel edit':'Clear form'}}</button></div>
         </section>
         <section class="records" aria-label="Saved skills">
-          <div class="section-head"><h3>Saved skills</h3><button mat-stroked-button (click)="startAdd()" [disabled]="busy()"><mat-icon>add</mat-icon>Add new</button></div>
+          <div class="section-head"><h3>Saved skills</h3><div class="record-tools"><button mat-stroked-button (click)="toggleRevokedSkills()" [attr.aria-pressed]="showRevokedSkills()" [disabled]="busy()">{{showRevokedSkills()?'Hide revoked':'Show revoked (' + revokedSkillCount() + ')'}}</button><button mat-stroked-button (click)="startAdd()" [disabled]="busy()"><mat-icon>add</mat-icon>Add new</button></div></div>
           <mat-form-field><mat-label>Search saved skills</mat-label><input matInput [ngModel]="skillSearch()" (ngModelChange)="skillSearch.set($event)"><mat-icon matSuffix>search</mat-icon></mat-form-field>
           <div class="table-scroll"><table><thead><tr><th>Skill / evidence</th><th>Level / status</th><th>Actions</th></tr></thead><tbody>
             @for(q of visibleQualifications();track q.SkillId){
-              <tr [class.selected]="editingId()===q.SkillId" (click)="!busy() && edit(q)">
+              <tr [class.selected]="editingId()===q.SkillId" (click)="!busy() && canEditSkill(q) && edit(q)">
                 <td><strong>{{skillName(q.SkillId)}}</strong><span class="sub">{{q.EvidenceReference}}</span><span class="sub">Expires {{q.ExpiresAt | date:'medium'}}</span></td>
                 <td>{{q.Proficiency}}<span class="sub">{{qualificationStatus(q)}}</span></td>
-                <td><button mat-button (click)="$event.stopPropagation(); edit(q)" [disabled]="busy()">{{q.RevokedAt?'Reverify':'Edit'}}</button><button mat-button (click)="$event.stopPropagation(); revokeQualification(q)" [disabled]="busy() || !!q.RevokedAt">Revoke</button></td>
+                <td class="row-actions">@if(canEditSkill(q)){<button mat-button (click)="$event.stopPropagation(); edit(q)" [disabled]="busy()">{{q.RevokedAt?'Reverify':'Edit'}}</button>}@else{<span class="sub">Retired skill</span>}@if(!q.RevokedAt){<button mat-button (click)="$event.stopPropagation(); revokeQualification(q)" [disabled]="busy()">Revoke</button>}</td>
               </tr>
-            }@empty{<tr><td colspan="3" class="empty">{{data().qualifications.length?'No matching skills.':'No skills yet. Use the form to add the first skill.'}}</td></tr>}
+            }@empty{<tr><td colspan="3" class="empty">{{data().qualifications.length?'No matching visible skills. Use Show revoked to view history.':'No skills yet. Use the form to add the first skill.'}}</td></tr>}
           </tbody></table></div>
         </section>
       </div>
     </mat-tab>
     <mat-tab label="Availability">
       <div class="workspace">
-        <section class="editor"><h3>Add available shift</h3><p class="muted">Select the actual start and end in your local timezone.</p>
+        <section class="editor"><h3>Add available shift</h3><p class="muted">Select the actual start and end in your local timezone (maximum 31 days per period).</p>
           <app-local-datetime-picker label="Available from" [(value)]="from" [disabled]="busy()" />
           <app-local-datetime-picker label="Available until" [(value)]="until" [disabled]="busy()" />
+          @if(availabilityValidationMessage()){<p class="muted" aria-live="polite">{{availabilityValidationMessage()}}</p>}
           <button mat-flat-button (click)="addAvailability()" [disabled]="busy()||!availabilityValid()">Add availability</button>
         </section>
-        <section class="records"><h3>Recorded shifts</h3><div class="table-scroll"><table><thead><tr><th>Start</th><th>End</th><th>Status</th><th>Action</th></tr></thead><tbody>
-          @for(a of data().availability;track a.Id){<tr><td>{{a.AvailableFrom|date:'medium'}}</td><td>{{a.AvailableUntil|date:'medium'}}</td><td>{{a.RevokedAt?'Revoked':'Recorded'}}</td><td><button mat-button (click)="revokeAvailability(a)" [disabled]="busy()||!!a.RevokedAt">Revoke</button></td></tr>}@empty{<tr><td colspan="4" class="empty">No available shifts recorded.</td></tr>}
+        <section class="records"><div class="section-head"><h3>Recorded shifts</h3><button mat-stroked-button (click)="showRevokedAvailability.set(!showRevokedAvailability())" [attr.aria-pressed]="showRevokedAvailability()" [disabled]="busy()">{{showRevokedAvailability()?'Hide revoked':'Show revoked (' + revokedAvailabilityCount() + ')'}}</button></div><div class="table-scroll"><table><thead><tr><th>Start</th><th>End</th><th>Status</th><th>Action</th></tr></thead><tbody>
+          @for(a of visibleAvailability();track a.Id){<tr><td>{{a.AvailableFrom|date:'medium'}}</td><td>{{a.AvailableUntil|date:'medium'}}</td><td>{{a.RevokedAt?'Revoked':'Recorded'}}</td><td class="row-actions">@if(!a.RevokedAt){<button mat-button (click)="revokeAvailability(a)" [disabled]="busy()">Revoke</button>}</td></tr>}@empty{<tr><td colspan="4" class="empty">No visible shifts. Use Show revoked to view history.</td></tr>}
         </tbody></table></div></section>
       </div>
     </mat-tab>
@@ -54,8 +55,8 @@
           <mat-form-field><mat-label>Approval reference</mat-label><input matInput maxlength="500" [(ngModel)]="leaveEvidence"></mat-form-field>
           <button mat-flat-button (click)="addLeave()" [disabled]="busy()||!leaveValid()">Record leave</button>
         </section>
-        <section class="records"><h3>Recorded leave</h3><div class="table-scroll"><table><thead><tr><th>Period / reference</th><th>Status</th><th>Action</th></tr></thead><tbody>
-          @for(l of data().leave??[];track l.Id){<tr><td>{{l.LeaveFrom|date:'medium'}} – {{l.LeaveUntil|date:'medium'}}<span class="sub">{{l.EvidenceReference}}</span></td><td>{{l.RevokedAt?'Revoked':'Recorded'}}</td><td><button mat-button (click)="revokeLeave(l)" [disabled]="busy()||!!l.RevokedAt">Revoke</button></td></tr>}@empty{<tr><td colspan="3" class="empty">No leave recorded.</td></tr>}
+        <section class="records"><div class="section-head"><h3>Recorded leave</h3><button mat-stroked-button (click)="showRevokedLeave.set(!showRevokedLeave())" [attr.aria-pressed]="showRevokedLeave()" [disabled]="busy()">{{showRevokedLeave()?'Hide revoked':'Show revoked (' + revokedLeaveCount() + ')'}}</button></div><div class="table-scroll"><table><thead><tr><th>Period / reference</th><th>Status</th><th>Action</th></tr></thead><tbody>
+          @for(l of visibleLeave();track l.Id){<tr><td>{{l.LeaveFrom|date:'medium'}} – {{l.LeaveUntil|date:'medium'}}<span class="sub">{{l.EvidenceReference}}</span></td><td>{{l.RevokedAt?'Revoked':'Recorded'}}</td><td class="row-actions">@if(!l.RevokedAt){<button mat-button (click)="revokeLeave(l)" [disabled]="busy()">Revoke</button>}</td></tr>}@empty{<tr><td colspan="3" class="empty">No visible leave records. Use Show revoked to view history.</td></tr>}
         </tbody></table></div></section>
       </div>
       }@else{<p>Leave management is unavailable until the required database schema is installed.</p>}
