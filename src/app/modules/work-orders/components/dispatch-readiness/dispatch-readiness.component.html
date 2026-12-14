@@ -1,5 +1,5 @@
 <div class="panel">
- <h3>{{state()?.AdministrativeExternal?'Ready to start work?':'Ready to assign?'}}</h3>
+ <h3>{{state()?.Status==='ASSIGNED'?'Execution clearance':'Ready to assign?'}}</h3>
  <p class="muted">Confirm the resources and access actually available for this work. Unconfirmed items keep it waiting.</p>
  @if(error()){<p role="alert">Readiness records unavailable. Manual workflow remains available.</p>}
  <button mat-stroked-button type="button" (click)="refresh()" [disabled]="busy()">Refresh readiness</button>
