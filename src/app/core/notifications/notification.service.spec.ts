@@ -102,11 +102,25 @@ describe('NotificationService', () => {
       readonly handlers = new Map<string, Handler[]>();
       readonly channel = { name: '', subscribed: false, bind: (e: string, cb: Handler) => this.on(`ch:${e}`, cb) };
       readonly connection = { state: 'connecting', bind: (e: string, cb: Handler) => this.on(`conn:${e}`, cb) };
+      readonly unsubscribed: string[] = [];
+      readonly recordChannels = new Map<string, { bind: (e: string, cb: Handler) => void; bind_global: (cb: (event: string) => void) => void }>();
       disconnected = false;
       constructor(readonly key: string, readonly options: { channelAuthorization: { endpoint: string; headersProvider: () => Record<string, string> } }) {}
       on(e: string, cb: Handler) { this.handlers.set(e, [...(this.handlers.get(e) ?? []), cb]); }
       emit(e: string, data?: unknown) { this.handlers.get(e)?.forEach((cb) => cb(data)); }
-      subscribe(name: string) { this.channel.name = name; return this.channel; }
+      subscribe(name: string) {
+        if (name.startsWith('private-work-order-')) {
+          const record = {
+            bind: (e: string, cb: Handler) => this.on(name + ':' + e, cb),
+            bind_global: (cb: (event: string) => void) => this.on(name + ':global', data => cb(String(data))),
+          };
+          this.recordChannels.set(name, record);
+          return record;
+        }
+        this.channel.name = name;
+        return this.channel;
+      }
+      unsubscribe(name: string) { this.unsubscribed.push(name); }
       disconnect() { this.disconnected = true; }
       // Simulated server-side transitions.
       connected() { this.connection.state = 'connected'; this.emit('conn:state_change', { current: 'connected' }); }
@@ -172,6 +186,29 @@ describe('NotificationService', () => {
       TestBed.inject(SessionService).end();
       fake.emit('ch:data.changed', {});
       expect(hints).toHaveBeenCalledTimes(2);
+    });
+
+    it('routes private work-order hints on the shared socket and ignores late callbacks after cleanup', () => {
+      const hint = vi.fn();
+      const other = vi.fn();
+      const name = 'private-work-order-wo1';
+      const release = inbox.watchWorkOrder('wo1', hint);
+      const releaseOther = inbox.watchWorkOrder('wo2', other);
+      expect(fake.recordChannels.has(name)).toBe(true);
+      fake.emit(name + ':pusher:subscription_succeeded');
+      fake.emit(name + ':global', 'work_order.completion.assessed');
+      fake.emit(name + ':global', 'work_order.completion.failed');
+      fake.emit(name + ':global', 'pusher:subscription_error');
+      expect(hint).toHaveBeenCalledTimes(3);
+      expect(other).not.toHaveBeenCalled();
+      release();
+      expect(fake.unsubscribed).toContain(name);
+      fake.emit(name + ':global', 'work_order.completion.assessed');
+      expect(hint).toHaveBeenCalledTimes(3);
+      TestBed.inject(SessionService).end();
+      fake.emit('private-work-order-wo2:global', 'work_order.completion.assessed');
+      expect(other).not.toHaveBeenCalled();
+      releaseOther();
     });
 
     it('stays on polling when channel authorization is rejected', async () => {

@@ -15,6 +15,7 @@ import { MatMenuModule } from '@angular/material/menu';
 import { MatSelectModule } from '@angular/material/select';
 import { Observable, firstValueFrom } from 'rxjs';
 import { SessionService } from '@app/core/auth/session.service';
+import { NotificationService } from '@app/core/notifications/notification.service';
 import { MAINTENANCE, SUPERVISOR } from '@app/core/models/user.model';
 import { load } from '@app/core/utils/load';
 import { previewImages } from '@app/shared/components/image-preview/image-preview.component';
@@ -75,6 +76,7 @@ interface PlannedVsActual {
 })
 export class WorkOrderDetailPage implements OnDestroy {
   private readonly workOrders = inject(WorkOrdersService);
+  private readonly realtime = inject(NotificationService);
   private readonly ui = inject(UiService);
   private readonly dialog = inject(MatDialog);
   private readonly fb = inject(FormBuilder);
@@ -221,6 +223,52 @@ export class WorkOrderDetailPage implements OnDestroy {
   });
 
   constructor() {
+    effect(onCleanup => {
+      const id = this.id();
+      const token = this.session.token();
+      if (!token) return;
+      let active = true;
+      let pending = false;
+      let running = false;
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const refresh = async () => {
+        if (!active || running) return;
+        if (this.busy() || this.data.loading() || this.completion.loading()) {
+          timer = setTimeout(() => { timer = undefined; void refresh(); }, 1000);
+          return;
+        }
+        pending = false;
+        running = true;
+        try {
+          await Promise.all([this.data.reload(), this.completion.reload()]);
+        } finally {
+          running = false;
+          if (active && pending) schedule();
+        }
+      };
+      const schedule = () => {
+        if (!active) return;
+        pending = true;
+        if (!running && timer === undefined)
+          timer = setTimeout(() => { timer = undefined; void refresh(); }, 250);
+      };
+      const unsubscribe = this.realtime.watchWorkOrder(id, schedule);
+      // Poll even with a healthy socket: an outbox publisher can fail independently.
+      const fallback = setInterval(() => {
+        if (document.visibilityState !== 'hidden') schedule();
+      }, 15000);
+      const resume = () => { if (document.visibilityState !== 'hidden') schedule(); };
+      document.addEventListener('visibilitychange', resume);
+      window.addEventListener('online', resume);
+      onCleanup(() => {
+        active = false;
+        unsubscribe();
+        clearInterval(fallback);
+        if (timer !== undefined) clearTimeout(timer);
+        document.removeEventListener('visibilitychange', resume);
+        window.removeEventListener('online', resume);
+      });
+    });
     effect(() => {
       this.id();
       this.status();

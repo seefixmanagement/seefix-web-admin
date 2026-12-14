@@ -26,6 +26,7 @@ export class NotificationService {
   private run = 0;
   private lastRead = 0;
   private readonly hints = new Set<() => void>();
+  private readonly workOrderHints = new Map<string, Set<() => void>>();
 
   readonly items = signal<Notification[]>([]);
   readonly loading = signal(false);
@@ -33,7 +34,7 @@ export class NotificationService {
   readonly unread = computed(() => this.items().filter((n) => !n.isRead).length);
 
   constructor() {
-    this.session.onReset(() => this.stop());
+    this.session.onReset(() => { this.stop(); this.workOrderHints.clear(); });
   }
 
   async start(): Promise<void> {
@@ -64,6 +65,41 @@ export class NotificationService {
    */
   onDataChanged(fn: () => void): void {
     this.hints.add(fn);
+  }
+
+  /** Private record events are invalidation hints only; REST remains authoritative. */
+  watchWorkOrder(id: string, fn: () => void): () => void {
+    const name = 'private-work-order-' + id;
+    let listeners = this.workOrderHints.get(name);
+    if (!listeners) {
+      listeners = new Set();
+      this.workOrderHints.set(name, listeners);
+      listeners.add(fn);
+      if (this.pusher) this.bindWorkOrder(this.pusher, name, this.run);
+    } else listeners.add(fn);
+    const registered = listeners;
+    return () => {
+      if (this.workOrderHints.get(name) !== registered) return;
+      registered.delete(fn);
+      if (!registered.size) {
+        this.workOrderHints.delete(name);
+        this.pusher?.unsubscribe(name);
+      }
+    };
+  }
+
+  private bindWorkOrder(pusher: Pusher, name: string, run: number): void {
+    const listeners = this.workOrderHints.get(name);
+    if (!listeners) return;
+    const channel = pusher.subscribe(name);
+    const hint = () => {
+      if (run === this.run && this.workOrderHints.get(name) === listeners)
+        listeners.forEach(fn => fn());
+    };
+    channel.bind('pusher:subscription_succeeded', hint);
+    channel.bind_global((event: string) => {
+      if (!event.startsWith('pusher:') && !event.startsWith('pusher_internal:')) hint();
+    });
   }
 
   async markRead(n: Notification): Promise<void> {
@@ -104,6 +140,7 @@ export class NotificationService {
       channel.bind('pusher:subscription_error', ifCurrent(() => this.live.set(false)));
       pusher.connection.bind('state_change', ifCurrent(({ current }: { current: string }) => this.setLive(current === 'connected' && channel.subscribed)));
       this.pusher = pusher;
+      for (const name of this.workOrderHints.keys()) this.bindWorkOrder(pusher, name, run);
     } catch {
       if (run === this.run) this.live.set(false);
     }
