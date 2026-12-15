@@ -110,7 +110,7 @@ function activate(el){if(el.dataset.annex){chooseBuilding(true);$('floor').focus
 view.addEventListener('click',e=>{const el=e.target.closest('button[data-annex],button[data-room]');if(el)activate(el);});
 const pointers=new Map(),clamp=(x,l,h)=>Math.min(h,Math.max(l,x));
 function zoom(factor){cam.dist=clamp(cam.dist*factor,cam.angle>.5?185:110,1500);}
-function tilt(dx,dy){if(state.mode!=='3d')return;cam.yaw+=dx*.008;cam.angle=clamp(cam.angle-dy*.008,0,1.20);state.pitch=cam.angle;state.yaw=cam.yaw;}
+function tilt(dx,dy){if(state.mode!=='3d')return;cam.yaw-=dx*.008;cam.angle=clamp(cam.angle-dy*.008,0,1.20);state.pitch=cam.angle;state.yaw=cam.yaw;}
 function pan(dx,dy){
  const k=cam.dist/(Math.max(1,canvas.clientHeight)*.975), cy=Math.cos(cam.yaw),sy=Math.sin(cam.yaw), p=Math.max(.40,Math.cos(cam.angle));
  cam.x=clamp(cam.x-dx*k*cy-dy*k*sy/p,-530,530);cam.y=clamp(cam.y+dx*k*sy-dy*k*cy/p,-475,475);
