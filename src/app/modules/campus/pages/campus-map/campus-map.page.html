@@ -101,6 +101,12 @@
           <dt>Category</dt><dd>{{ m.category ? (m.category | humanize) : '—' }}</dd>
           <dt>Urgency</dt><dd>{{ m.urgency ?? '—' }}</dd>
           <dt>Building</dt><dd>{{ m.buildingName ?? '—' }}<small>{{ matchLabel[m.buildingMatch] }}</small></dd>
+          <dt>Floor</dt><dd>{{ m.spatialFloor || 'Not recorded' }}</dd>
+          <dt>Room or area</dt>
+          <dd>
+            {{ m.spatialRoom || 'Not recorded' }}
+            @if (indoorNote(m); as note) { <small data-field="indoor-note">{{ note }}</small> }
+          </dd>
           <dt>Map position</dt>
           <dd><strong data-field="source">{{ sourceLabel[m.location.source] }}</strong><small>{{ provenance(m.location) }}</small></dd>
           <dt>Raw GPS</dt><dd data-field="raw-gps">{{ rawGps(m.location) }}</dd>

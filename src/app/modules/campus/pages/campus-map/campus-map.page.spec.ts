@@ -90,6 +90,8 @@ describe('CampusMapPage', () => {
     const details = el.querySelector('[data-panel="marker"]')!;
     expect(details.querySelector('[data-field="source"]')?.textContent).toBe('Building location');
     expect(details.querySelector('[data-field="raw-gps"]')?.textContent).toBe('14.7123456, 121.1');
+    expect(details.querySelector('[data-field="indoor-note"]')?.textContent).toContain('no floor or room recorded');
+
     page.openBuilding('b1');
     await fixture.whenStable();
     const counts = [...el.querySelectorAll('[data-panel="building"] .counts span')].map((x) => x.textContent?.replace(/\s+/g, ' ').trim());

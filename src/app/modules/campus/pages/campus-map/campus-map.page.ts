@@ -139,6 +139,17 @@ export class CampusMapPage {
   setRoom(value: string | null): void { this.view()?.room(value); }
   setPlan(value: 'digital' | 'posted'): void { this.view()?.plan(value); }
 
+  indoorNote(m: MapMarker): string | null {
+    const view = this.spatial();
+    if (!m.spatialFloor && !m.spatialRoom) return 'The report has no floor or room recorded. The pin opens the building.';
+    if (view?.report !== markerKey(m)) return null;
+    if (view.floor === 'unknown') return 'The saved location could not be matched to a mapped floor. The pin opens the building.';
+    if (!view.room) return m.spatialRoom
+      ? 'The saved room does not match a mapped room on this floor. The pin opens the floor.'
+      : 'No room was recorded. The pin opens the saved floor.';
+    return null;
+  }
+
   select(m: MapMarker | null): void {
     this.selectedKey.set(m ? markerKey(m) : null);
   }
