@@ -16,6 +16,7 @@ import { DatasetStore } from '@app/core/data/dataset.store';
 import { DataTableComponent } from '@app/shared/components/data-table/data-table.component';
 import { SHARED_IMPORTS } from '@app/shared/shared.imports';
 import { MapMarker } from '../../campus.models';
+import { SpatialMapComponent } from "../../components/spatial-map/spatial-map.component";
 import { CampusService } from '../../campus.service';
 import { CampusMapViewComponent, KIND_COLOR, markerKey } from '../../components/campus-map-view/campus-map-view.component';
 import { MarkerFilter, NO_FILTER, SOURCE_LABEL, filterMarkers, options, pinned, provenance, rawGpsText } from '../../geometry';
@@ -38,7 +39,7 @@ const MATCH_LABEL: Record<MapMarker['buildingMatch'], string> = {
   selector: 'app-campus-map-page',
   imports: [SearchSelectComponent, SelectOptionsPipe, 
     DatePipe, LowerCasePipe, FormsModule, RouterLink, MatButtonModule, MatFormFieldModule, MatIconModule, MatProgressBarModule, MatSelectModule,
-    MatSortModule, MatTableModule, DataTableComponent, CampusMapViewComponent, ...SHARED_IMPORTS,
+    MatSortModule, MatTableModule, DataTableComponent, CampusMapViewComponent, SpatialMapComponent, ...SHARED_IMPORTS,
   ],
   templateUrl: './campus-map.page.html',
   styleUrl: './campus-map.page.scss',
@@ -62,6 +63,7 @@ export class CampusMapPage {
   readonly key = markerKey;
 
   readonly filter = signal<MarkerFilter>(NO_FILTER);
+  readonly spatialView = signal(false);
   readonly selectedKey = signal<string | null>(null);
   readonly markers = this.data.rows;
   readonly filtered = computed(() => filterMarkers(this.markers(), this.filter()));

@@ -4,6 +4,9 @@
     <p>Active reports and work orders by building. The map only shows locations; it never changes a report's building.</p>
   </div>
   <div class="actions">
+    <button mat-stroked-button (click)="spatialView.set(!spatialView())" [attr.aria-pressed]="spatialView()">
+      <mat-icon>layers</mat-icon>{{ spatialView() ? 'Street map' : 'Spatial map' }}
+    </button>
     @if (session.has('ADMIN')) {
       <a mat-stroked-button routerLink="/admin/buildings"><mat-icon>apartment</mat-icon>Building settings</a>
     }
@@ -70,6 +73,13 @@
   </div>
 }
 
+@if (spatialView()) {
+  <app-spatial-map [markers]="filtered()" [selectedKey]="selectedKey()"
+    (selected)="select($event)" (unavailable)="spatialView.set(false)" />
+  @if (selected(); as m) {
+    <p><a mat-stroked-button [routerLink]="m.route">Open {{ kindLabel[m.kind] | lowercase }} {{ m.no }}</a></p>
+  }
+} @else {
 <div class="layout" [class.no-map]="view()?.failed()">
   <div class="map-col">
     @if (data.loading()) {
@@ -146,6 +156,7 @@
   </aside>
 </div>
 
+}
 <h2 class="table-title" id="map-table">All mapped items ({{ filtered().length }})</h2>
 <app-data-table
   [dataset]="data"
