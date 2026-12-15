@@ -19,6 +19,8 @@ export interface SpatialRecord {
   buildingCode?: string | null;
   floor?: string | null;
   room?: string | null;
+  floorCode?: string | null;
+  campusArea?: string | null;
 }
 export interface SpatialDriver {
   keyOf(b: { code?: string | null; name?: string | null }): string | undefined;

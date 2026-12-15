@@ -774,15 +774,17 @@ const campusKey=b=>{
  return Object.keys(CAMPUS).find(k=>tokens.some(t=>t===normalized(CAMPUS[k].n)||(aliases[k]??[]).includes(t)));
 };
 function toItem(record){
- const building=campusKey({name:record.buildingName,code:record.buildingCode});if(!building)return null;
+ const areaKey=record.campusArea?Object.keys(CAMPUS).find(k=>CAMPUS[k].zone&&normalized(CAMPUS[k].n)===normalized(record.campusArea)):null;
+ const building=areaKey??campusKey({name:record.buildingName,code:record.buildingCode});if(!building)return null;
  const floors=floorSet(building).filter(f=>!f.placeholder), hint=floorToken(record.floor);
  const roomToken=normalized(record.room);
  const exactMatches=floors.filter(f=>f.spaces.some(sp=>roomToken&&normalized(sp.name)===roomToken));
  const onFloor=hint?floors.filter(f=>floorToken(f.label)===hint):[];
- const candidates=onFloor.length?onFloor:(!hint||hint==='1')&&exactMatches.length===1?exactMatches:[];
+ const linked=floors.filter(f=>'SPATIAL-'+f.i===record.floorCode);
+ const candidates=linked.length?linked:onFloor.length?onFloor:(!hint||hint==='1')&&exactMatches.length===1?exactMatches:[];
  const floor=candidates.length===1?candidates[0]:null;
  const roomCandidates=floor?.spaces.filter(sp=>roomToken&&normalized(sp.name)===roomToken)??[];
- return {id:record.key,name:record.no,status:record.status,building,floor:floor?String(floor.i):'unknown',room:roomCandidates.length===1?roomCandidates[0].name:null,kind:record.kind==='WORK_ORDER'?'work':'report'};
+ return {id:record.key,name:record.no,status:record.status,building,floor:floor?String(floor.i):areaKey?'':'unknown',room:roomCandidates.length===1?roomCandidates[0].name:null,kind:record.kind==='WORK_ORDER'?'work':'report'};
 }
 
 const api={

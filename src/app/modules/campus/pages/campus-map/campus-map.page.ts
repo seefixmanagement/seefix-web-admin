@@ -140,6 +140,7 @@ export class CampusMapPage {
   setPlan(value: 'digital' | 'posted'): void { this.view()?.plan(value); }
 
   indoorNote(m: MapMarker): string | null {
+    if (m.spatialCampusArea) return 'This location belongs directly to the campus, not a building floor.';
     const view = this.spatial();
     if (!m.spatialFloor && !m.spatialRoom) return 'The report has no floor or room recorded. The pin opens the building.';
     if (view?.report !== markerKey(m)) return null;

@@ -94,6 +94,8 @@ export interface MapMarker {
   buildingCode?: string | null;
   spatialFloor?: string | null;
   spatialRoom?: string | null;
+  spatialFloorCode?: string | null;
+  spatialCampusArea?: string | null;
 }
 
 /** Campus map area (`campus` of GET /api/map, GET/PUT /api/admin/campus-settings): the map stays inside it. */

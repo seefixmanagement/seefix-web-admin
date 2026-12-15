@@ -101,7 +101,7 @@
           <dt>Category</dt><dd>{{ m.category ? (m.category | humanize) : '—' }}</dd>
           <dt>Urgency</dt><dd>{{ m.urgency ?? '—' }}</dd>
           <dt>Building</dt><dd>{{ m.buildingName ?? '—' }}<small>{{ matchLabel[m.buildingMatch] }}</small></dd>
-          <dt>Floor</dt><dd>{{ m.spatialFloor || 'Not recorded' }}</dd>
+          <dt>Floor</dt><dd>{{ m.spatialCampusArea ? 'Not applicable' : (m.spatialFloor || 'Not recorded') }}</dd>
           <dt>Room or area</dt>
           <dd>
             {{ m.spatialRoom || 'Not recorded' }}
