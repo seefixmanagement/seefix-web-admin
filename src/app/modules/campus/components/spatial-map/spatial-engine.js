@@ -1,50 +1,7 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SEEFIX · UCLM Room Map Preview</title>
-<style>
-*{box-sizing:border-box}body{margin:0;background:#eef3f2;color:#15332f;font:15px system-ui,sans-serif}header,main{max-width:1150px;margin:auto;padding:20px}header{display:flex;justify-content:space-between;align-items:center;gap:12px}strong.brand{letter-spacing:.18em}small,.muted{color:#4c6560}.badge{font-size:12px;background:#deeadf;border-radius:20px;padding:7px 12px}main{padding-top:0}h1{margin:6px 0;font-size:clamp(27px,4vw,44px);letter-spacing:-.04em}p{line-height:1.5}.layout{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:16px}.card{background:#fff;border:1px solid #d5e1dc;border-radius:17px;overflow:hidden}.tools{display:flex;gap:9px;flex-wrap:wrap;padding:12px}.tools label[hidden]{display:none}.tools label{display:grid;gap:3px;font-size:12px}.tools select,button{font:inherit;border:1px solid #adc4ba;border-radius:8px;background:white;color:#183b33;padding:8px;min-height:38px}button{cursor:pointer}button.primary{background:#176651;color:white;border-color:#176651}button:focus-visible,select:focus-visible,g[tabindex]:focus-visible{outline:3px solid #1055a0;outline-offset:2px}svg{width:100%;height:auto;display:block;background:#e0ebe4}g[tabindex]{cursor:pointer}.status{padding:12px;margin:0;border-top:1px solid #d5e1dc}.panel{padding:16px}.panel h2{font-size:18px;margin:0 0 10px}.report{display:block;text-align:left;width:100%;margin:8px 0}.report small{display:block}.legend{font-size:12px;margin:12px 0}.panel hr{border:0;border-top:1px solid #d5e1dc;margin:16px 0}@media(max-width:760px){.layout{grid-template-columns:1fr}header,main{padding-inline:12px}}
-.stage{touch-action:none;position:relative;aspect-ratio:780/490;overflow:hidden;background:#d4e7dd}.stage canvas,#view{position:absolute;inset:0;width:100%;height:100%}.stage canvas{touch-action:none;cursor:grab}#view{pointer-events:none}#fallback{position:absolute;inset:14px auto auto 14px;max-width:20rem;padding:12px;background:#fff;border-radius:8px}.marker{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font-size:clamp(9px,1.4vw,13px);border:1px solid #a9c6b9;border-radius:7px;padding:3px 6px;min-height:0;background:#f7fffa;box-shadow:0 1px 4px #163c3740}.marker:is(button){pointer-events:auto;touch-action:none;-webkit-user-select:none;user-select:none}.marker.pin{background:#176651;color:white}.marker.caption{pointer-events:none}.stage:has(canvas:active) canvas{cursor:grabbing}.gestures[hidden]{display:none}.gestures{margin:0;padding:6px 12px;font-size:12px;color:#4c6560}.camera-keys{position:absolute;right:9px;bottom:9px;display:flex;gap:4px}.camera-keys button{font-size:12px;min-height:32px;padding:5px 8px}.modes{display:flex;align-self:center;padding:2px;border:1px solid #adc4ba;border-radius:9px;background:#f2f7f4}.modes button{border:0;padding:7px 10px;min-height:32px}.modes button[aria-pressed="true"]{background:#176651;color:white}.plan-panel{margin-top:16px}.plan-photo{position:relative;width:max-content;max-width:100%;margin:0 auto}.plan-photo img{display:block;max-width:100%;width:auto;max-height:86vh;height:auto;border-radius:9px}.plan-photo svg{position:absolute;inset:0;width:100%;height:100%;background:none;pointer-events:none}.marker.gate{background:#fff6db;color:#63431b;border-color:#ccc18b}.marker.zone{background:#edfaf3}.marker.water{background:#e1f4fa}.marker.road{background:#f5f7f5;opacity:.94}.marker.dim{opacity:.82}.marker.poi{font-size:10px}.plan-panel[hidden]{display:none}.source-compare{position:relative;max-width:1000px;margin:10px auto}.source-compare img{display:block;width:100%;height:auto}.source-compare svg{position:absolute;inset:0;width:100%;height:100%;background:none}.source-compare svg[hidden]{display:none}.marker.context{background:#eaf0eb;color:#4b6259;opacity:.9;box-shadow:none}.marker.focus{font-size:10px}.selected-building{font-size:12px;font-weight:700;background:#fff;color:#234137;border:1px solid #739b90;border-radius:6px;padding:4px 8px;pointer-events:none}.selected-building.corner{position:absolute;top:10px;left:10px}.marker.pin.focus{z-index:2}.camera-keys[hidden]{display:none}#floorInset{margin-top:20px;border-top:1px solid #dce5df;padding-top:12px}#floorInset[hidden]{display:none}#insetPlan{position:relative;width:100%;max-height:65vh;overflow:auto;border:1px solid #d7e2dc;border-radius:7px}#insetPlan img{display:block;width:100%;height:auto}#insetPlan svg{position:absolute;inset:0;width:100%;height:100%;background:none}#insetPlan polygon{fill:#087a5942;stroke:#0d6448;stroke-width:.28;cursor:pointer}#insetPlan polygon[aria-pressed=true],#insetPlan polygon:focus-visible{fill:#059c6aad;stroke:#01472f;stroke-width:.75}.road-label-layer{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;background:none;overflow:hidden}.road-label-layer text{font-family:system-ui,sans-serif;font-weight:650;font-size:12px;fill:#384943;stroke:#fafffc;stroke-width:2.8px;stroke-linejoin:round;paint-order:stroke fill;letter-spacing:.13px;pointer-events:none}.road-label-layer path{fill:none;stroke:none}
-#view .marker:not(.focus),#view .marker[data-room],#view .selected-building{
- background:transparent;border-color:transparent;box-shadow:none;color:#173e33;
- text-shadow:0 1px 2px #fff,0 -1px 2px #fff,1px 0 2px #fff,-1px 0 2px #fff;
-}
-#view .marker:not(.focus).pin,#view .selected-building{font-weight:750;color:#165c45}
-#view .gates-layer{position:absolute;inset:0;display:block;width:100%;height:100%;background:none;pointer-events:none}
-.gates-layer .gate-symbol{fill:none;stroke:#814c39;stroke-width:1.7px;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
-.gates-layer .gate-text{font:600 11px system-ui,sans-serif;fill:#784a3a;stroke:#fff;stroke-width:2.6px;paint-order:stroke fill;stroke-linejoin:round;pointer-events:none}
-.gates-layer .gate-target{fill:none;stroke:none}
-.gates-layer [data-gate] .gate-target{pointer-events:stroke;stroke:#fff;stroke-opacity:0;stroke-width:22;cursor:pointer}
-.gates-layer [data-gate]:focus-visible .gate-symbol{stroke:#075fb1;stroke-width:2.6px;outline:none}
 
-#view .marker[data-room]{font-weight:600}
-#view .marker[data-room]:hover{text-decoration:underline;text-underline-offset:2px}
-#view .marker[data-room].pin{font-weight:750;color:#124e3d;text-decoration:underline;text-underline-offset:2px}
+export function mountSpatial(root,model,hooks){
 
-.map-key{display:flex;gap:13px;flex-wrap:wrap;font-size:12px;color:#36564d;margin:0 0 12px}
-.map-key span{display:inline-flex;align-items:center;gap:5px}
-.map-key i{width:.68rem;height:.68rem;display:inline-block;border-radius:50%}
-.map-key .key-report{background:#b52c40}.map-key .key-work{background:#2263b7;border-radius:2px}
-.report.primary small{color:#e0f5ec}
-#view .map-item{position:absolute;display:grid;place-items:center;min-height:0;width:33px;height:40.5px;transform:translate(-50%,-50%);font:700 10px/1 system-ui,sans-serif;border:0;border-radius:7px;background:none;color:white;box-shadow:none;pointer-events:auto;touch-action:none;padding:0;z-index:4}
-#view .map-item svg{display:block;width:33px;height:40.5px;background:none;overflow:visible;pointer-events:none;filter:drop-shadow(0 1px 2px #143a4077)}
-#view .map-item .map-pin-drop{fill:#8d172b}
-#view .map-item .map-pin-face{fill:#b8273c;stroke:#fff;stroke-width:.85}
-#view .map-item.work .map-pin-drop{fill:#133a77}
-#view .map-item.work .map-pin-face{fill:#225fb3}
-#view .map-item .map-pin-glint{fill:none;stroke:#fff8;stroke-width:1.1;stroke-linecap:round}
-#view .map-item .map-pin-glyph{stroke:#fff;fill:none;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
-#view .map-item text{font:750 10px system-ui,sans-serif;text-anchor:middle;fill:white}
-#view .map-item:hover svg{filter:brightness(1.10) drop-shadow(0 1px 2px #143a4077)}
-#view .map-item.picked{z-index:5}
-#view .map-item.picked svg{filter:drop-shadow(0 0 1px #102e2a) drop-shadow(0 1px 2px #143a4077)}
-#view .map-item.picked .map-pin-face{stroke-width:1.6}
-#view .map-item:focus-visible{outline:3px solid #1055a0;outline-offset:2px}
-
-</style>
-<header><strong class="brand">SEEFIX</strong></header>
-<main><h1>Campus map</h1><div class="layout"><section class="card" aria-label="Spatial campus map"><div class="tools"><div class="modes" role="group" aria-label="Map view"><button type="button" id="mode2d" aria-pressed="true">2D</button><button type="button" id="mode3d" aria-pressed="false">3D</button></div><button id="back">Campus overview</button><label>Building<select id="building"><option value="">All buildings</option></select></label><label>Floor<select id="floor" disabled><option value="">Building overview</option></select></label><label id="locationLabel" hidden>Location<select id="location"><option value="">Whole floor</option></select></label><label id="planVersionLabel" hidden>Plan source<select id="planVersion"><option value="posted">Posted evacuation plan</option><option value="digital">Digital drawing</option></select></label><label>Status<select id="filter"><option value="all">All reports</option></select></label></div><div class="stage" id="mapStage"><canvas id="scene" aria-label="3D campus model"></canvas><svg id="roadLabels" class="road-label-layer" aria-hidden="true" focusable="false"></svg><div id="view" aria-label="Map locations"></div><div class="camera-keys" aria-label="Camera shortcuts"><button id="plus" aria-label="Zoom in">+</button><button id="minus" aria-label="Zoom out">−</button></div><p id="fallback" hidden>WebGL is unavailable. You can still explore the sample reports and floor details using the controls.</p></div><p class="gestures"><span id="scaleReadout"></span> Drag to pan · Scroll to zoom · In 3D, hold the mouse wheel and drag to orbit</p><p id="status" class="status" aria-live="polite"></p><p id="floorModeNote" hidden></p></section><aside class="card panel" style="max-height:52rem;overflow:auto"><h2>Reports and work orders</h2><p class="map-key"><span><i class="key-report" aria-hidden="true"></i> Report</span><span><i class="key-work" aria-hidden="true"></i> Work order</span></p><div id="reports"></div><p id="coverage" hidden></p><p id="sourceNote" class="muted" hidden></p></aside></div></main>
-<script>
-function startSpatial(model){
-
-const $=s=>document.getElementById(s), view=$('view'), reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $=s=>root.querySelector('#'+s), view=$('view'), reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches??true;
 const CAMPUS=model.CAMPUS;
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const GATES=model.GATES, ROAD=model.ROAD;
@@ -215,7 +172,7 @@ const refs=FLOORS.filter(f=>f.group===b.floors).sort((a,b)=>a.level-b.level);
 return refs.length?refs:[{i:'ground',label:'Ground Floor',level:0,placeholder:true}];
 };
 const DEFAULT_3D_PITCH=Math.PI*50/180, DEFAULT_3D_YAW=Math.PI*20/180;
-let state={planVersion:null,key:'',annex:false,floor:'',filter:'all',room:null,report:null,mode:'2d',pitch:0,yaw:0},cam={dist:1030,angle:0,yaw:0,height:0,x:0,y:0},raf=0;
+let state={planVersion:null,key:'',annex:false,floor:'',filter:'all',room:null,report:null,mode:'3d',pitch:DEFAULT_3D_PITCH,yaw:DEFAULT_3D_YAW},cam={dist:1030,angle:DEFAULT_3D_PITCH,yaw:DEFAULT_3D_YAW,height:0,x:0,y:0},raf=0;
 const slabCache=new Map();
 function slabInfo(key){
  if(slabCache.has(key))return slabCache.get(key);
@@ -428,7 +385,7 @@ if(selectedFloor()){
  labelRects.push(rect);
 }
 const style='left:'+u+'%;top:'+v+'%';
-return kind?'<button class="marker '+className+'" data-'+kind+'="'+value+'" style="'+style+'">'+text+'</button>':'<span class="marker caption '+className+'" style="'+style+'">'+text+'</span>';
+return kind?'<button class="marker '+className+'" data-'+kind+'="'+value+'" style="'+style+'">'+esc(text)+'</button>':'<span class="marker caption '+className+'" style="'+style+'">'+esc(text)+'</span>';
 }
 const ROAD_NAMES=model.ROAD_NAMES;
 function clipLabelSegment(a,b,w,h){
@@ -562,14 +519,14 @@ function reportMarkers(){
    const detail=mark.scope==='room'?item.room:CAMPUS[mark.building].n+(item.floor==='unknown'?' (floor not recorded)':item.room?' · '+item.room:'');
    const name=type+' · '+item.name+' · '+detail;
    const active=item.id===state.report, x=left+(i-(mark.items.length-1)/2)*35/width*100;
-   out+='<button type="button" class="map-item '+kind+(active?' picked':'')+'" data-map-item="'+item.id+'" data-marker-scope="'+mark.scope+'" style="left:'+x+'%;top:'+top+'%" aria-label="'+html(name)+'" title="'+html(name)+'"'+(active?' aria-current="true"':'')+'>'+itemPin(kind,1)+'</button>';
+   out+='<button type="button" class="map-item '+kind+(active?' picked':'')+'" data-map-item="'+esc(item.id)+'" data-marker-scope="'+mark.scope+'" style="left:'+x+'%;top:'+top+'%" aria-label="'+html(name)+'" title="'+html(name)+'"'+(active?' aria-current="true"':'')+'>'+itemPin(kind,1)+'</button>';
   });
  }
  return out;
 }
 function selectMapItem(id){
  if(!reports.some(r=>r.id===id&&visible(r)))return;
- openReport(id);$('floor').focus({preventScroll:true});
+ openReport(id);$('mode').focus({preventScroll:true});
 }
 function canteenCoverMesh(){
  const f=floorView();
@@ -629,7 +586,7 @@ function draw(){
   
  }
  // Replacing DOM labels during flight can steal focus; restore the focused marker when possible.
- const oldFocus=view.contains(document.activeElement)?document.activeElement.dataset:null;
+ const oldFocus=view.contains(root.activeElement)?root.activeElement.dataset:null;
  const active=floorView();
  if(active?.level===0&&active.canopyPolygons?.length&&fitsCampus(active)){
   const roof=active.canopyPolygons[0],p=roof.reduce((a,v)=>[a[0]+v[0]/roof.length,a[1]+v[1]/roof.length],[0,0]);
@@ -639,28 +596,23 @@ function draw(){
  if(oldFocus){const next=[...view.querySelectorAll('button,[data-gate]')].find(el=>['building','gate','room'].some(k=>oldFocus[k]&&el.dataset[k]===oldFocus[k]));next?.focus({preventScroll:true});}
 }
 function labels(){
- $('mode2d').setAttribute('aria-pressed',String(state.mode==='2d'));$('mode3d').setAttribute('aria-pressed',String(state.mode==='3d'));
- const b=CAMPUS[state.key], fl=floorSet(state.key), f=floorView()??fl.find(x=>String(x.i)===state.floor);
- $('status').textContent=(b?b.n:'UCLM campus')+(f?' · '+f.label:state.floor==='unknown'?' · unknown floor':'')+(state.room?' · '+state.room:'');
- $('building').value=state.key;$('floor').disabled=!fl.length;
- $('floor').innerHTML='<option value="">Building overview</option>'+fl.map(s=>'<option value="'+s.i+'">'+s.label+'</option>').join('')+(state.key?'<option value="unknown">Unknown floor</option>':'');$('floor').value=state.floor;$('filter').value=state.filter;
- $('coverage').textContent=b?(fl[0]?.placeholder?'Ground floor outline only. No rooms or floor drawings are available.':fl.length?fl.length+' source plans for '+b.n+'.':'Campus area. No indoor floor plan applies.'):'39 source plans across six buildings.';
- const rows=reports.filter(visible);$('reports').innerHTML=rows.map(a=>'<button class="report '+(a.id===state.report?'primary':'')+'" data-report="'+a.id+'">'+esc(a.name)+'<small>'+esc(a.status)+' · '+(a.kind==='work'?'Work order':'Report')+' · '+esc(a.room||(a.floor==='unknown'?'Floor not recorded':'Room not recorded'))+'</small></button>').join('')||'<p class="muted">No items in this view.</p>';
- const detailed=f&&!f.placeholder;
- const loc=$('location'),showLoc=!!(detailed&&f.spaces.length);
- $('locationLabel').hidden=!showLoc;
- loc.innerHTML='<option value="">Whole floor</option>'+(showLoc?f.spaces.map(sp=>'<option value="'+sp.name+'">'+sp.name+(sp.uncertain?' (partly obscured)':'')+'</option>').join(''):'');
- loc.value=state.room??'';
- const modeNote=$('floorModeNote');modeNote.hidden=true;
- modeNote.textContent=detailed?(f.traceKind==='manual'?'Floor-local cutaway · Partitions and labels traced from the supplied plan.':'Floor-local cutaway · Automatically traced wall lines. Verify them against the source photo; rooms are not individually named.'):'';
- const versions=$('planVersionLabel');versions.hidden=!(f?.group==='ANNEX_1'&&ANNEX1_POSTED[f.i]);$('planVersion').value=state.planVersion??'digital';
- const sn=$('sourceNote'), note=f?.i===20?(state.planVersion==='posted'?'Older posted plan: male and female CRs are labeled near the stairs. Not confirmed on the newer drawing.':'Digital drawing: elevator and Property Custodian Office are labeled. This drawing does not identify any CRs.'):f?.i===29?f.sourceNote:f?.approximateOverlay?'Rooms follow the source plan. Placement on campus is approximate.':'';
- sn.hidden=!note;sn.textContent=note??'';
+ $('mode').textContent=state.mode==='3d'?'2D':'3D';
+ $('mode').setAttribute('aria-label',state.mode==='3d'?'Switch to 2D map':'Switch to 3D map');
+ $('mode').title=$('mode').getAttribute('aria-label');
+ const b=CAMPUS[state.key], fl=floorSet(state.key), sourceFloor=floorView(), f=sourceFloor??fl.find(x=>String(x.i)===state.floor);
+ const summary=(b?b.n:'UCLM campus')+(f?' · '+f.label:state.floor==='unknown'?' · Unknown floor':'')+(state.room?' · '+state.room:'');
+ $('status').textContent=summary;
+ hooks.view({
+  key:state.key,floor:state.floor||null,room:state.room,report:state.report,summary,planVersion:state.planVersion??'digital',
+  canSwitchPlan:!!(f?.group==='ANNEX_1'&&ANNEX1_POSTED[f.i]),
+  floors:fl.map(x=>({value:String(x.i),label:x.label})).concat(fl.length?[{value:'unknown',label:'Unknown floor'}]:[]),
+  rooms:(sourceFloor?.spaces??[]).map(sp=>({value:sp.name,label:sp.name+(sp.uncertain?' (unconfirmed)':'')})),
+ });
 }
 function transition(destination=target()){labels();cancelAnimationFrame(raf);const from={...cam},to=destination;if(reduced){cam=to;draw();return;}let start=performance.now();function tick(now){let p=Math.min(1,(now-start)/720),smooth=t=>t*t*(3-2*t),q=smooth(p),tilt=to.angle>from.angle?smooth(Math.max(0,(p-.2)/.8)):q;cam={dist:from.dist+(to.dist-from.dist)*q,height:from.height+(to.height-from.height)*q,angle:from.angle+(to.angle-from.angle)*tilt,yaw:from.yaw+(to.yaw-from.yaw)*tilt,x:from.x+(to.x-from.x)*q,y:from.y+(to.y-from.y)*q};draw();if(p<1)raf=requestAnimationFrame(tick);}raf=requestAnimationFrame(tick);}
-function openReport(id){const r=reports.find(a=>a.id===id);if(!r)return;Object.assign(state,{key:r.building,annex:true,floor:r.floor,room:r.room,report:id});transition();parent.postMessage({type:'seefix-spatial-selected',id},'*');}
+function openReport(id){const r=reports.find(a=>a.id===id);if(!r)return;Object.assign(state,{key:r.building,annex:true,floor:r.floor,room:r.room,report:id});transition();hooks.selected(id);}
 function chooseBuilding(key){if(key&&!CAMPUS[key])return;Object.assign(state,{key,annex:!!key,floor:'',room:null,report:null,planVersion:null});transition();}
-function activate(el){if(selectedFloor()&&!el.dataset.room)return;if(el.dataset.room){pickSpace(el.dataset.room);$('location').focus({preventScroll:true});}else if(el.dataset.building){chooseBuilding(el.dataset.building);$('building').focus();}else if(el.dataset.gate){const gate=GATES.find(g=>String(g[0])===el.dataset.gate);if(!gate)return;const [x,y]=xy(GATE_STYLE[gate[0]].slice(0,2));transition({...cam,x,y,dist:Math.max(220,cam.dist*.68)});$('status').textContent='Gate '+gate[0]+(gate[0]===5?' · approximate, from evacuation drawing':' · Gate Location Map');}}
+function activate(el){if(selectedFloor()&&!el.dataset.room)return;if(el.dataset.room){pickSpace(el.dataset.room);}else if(el.dataset.building){chooseBuilding(el.dataset.building);}else if(el.dataset.gate){const gate=GATES.find(g=>String(g[0])===el.dataset.gate);if(!gate)return;const [x,y]=xy(GATE_STYLE[gate[0]].slice(0,2));transition({...cam,x,y,dist:Math.max(220,cam.dist*.68)});$('status').textContent='Gate '+gate[0]+(gate[0]===5?' · approximate, from evacuation drawing':' · Gate Location Map');}}
 view.addEventListener('click',e=>{const item=e.target.closest('[data-map-item]');if(item){selectMapItem(item.dataset.mapItem);return;}const el=e.target.closest('button[data-building],[data-gate],button[data-room]');if(el)activate(el);});
 view.addEventListener('keydown',e=>{
  const el=e.target.closest?.('svg [data-gate]');
@@ -808,14 +760,12 @@ stage.addEventListener('dblclick',e=>{
  e.preventDefault();cancelAnimationFrame(raf);anchoredZoom(.73,contentPoint(e));draw();
 });
 function cameraButton(f){cancelAnimationFrame(raf);f();draw();}
-$('plus').onclick=()=>cameraButton(()=>zoom(.78));$('minus').onclick=()=>cameraButton(()=>zoom(1.28));$('mode2d').onclick=()=>selectMode('2d');$('mode3d').onclick=()=>selectMode('3d');
+$('plus').onclick=()=>cameraButton(()=>zoom(.78));$('minus').onclick=()=>cameraButton(()=>zoom(1.28));
+$('mode').onclick=()=>selectMode(state.mode==='3d'?'2d':'3d');
+$('back').onclick=()=>chooseBuilding('');
+const ro=typeof ResizeObserver==='undefined'?null:new ResizeObserver(()=>draw());
+ro?.observe(canvas);
 window.addEventListener('resize',draw);
-$('reports').addEventListener('click',e=>{const t=e.target.closest('[data-report]');if(t)selectMapItem(t.dataset.report);});
-$('building').innerHTML='<option value="">All buildings and areas</option>'+Object.entries(CAMPUS).map(([key,b])=>'<option value="'+key+'">'+b.n+'</option>').join('');
-$('building').onchange=e=>chooseBuilding(e.target.value);$('back').onclick=()=>chooseBuilding('');
-$('floor').onchange=e=>{Object.assign(state,{floor:e.target.value,room:null,report:null,planVersion:null});transition();};$('filter').onchange=e=>{state.filter=e.target.value;const r=reports.find(a=>a.id===state.report);if(r&&!visible(r)){state.report=null;state.room=null}labels();draw();};
-$('location').onchange=e=>{if(e.target.value)pickSpace(e.target.value);else{state.room=null;state.report=null;transition();}};
-$('planVersion').onchange=e=>{state.planVersion=e.target.value;state.room=null;state.report=null;transition();};
 const normalized=v=>String(v??'').normalize('NFKD').toLowerCase().replace(/[’']/g,'').replace(/\b(bldg|building|bld|department)\b/g,'').replace(/[^a-z0-9]/g,'');
 const floorToken=v=>{const t=normalized(v).replace(/floor/g,'');if(/^(ground|grond|gf|g|0)$/.test(t))return 'ground';if(/^(roof|roofdeck|rooftop)$/.test(t))return 'roof';return t.replace(/(st|nd|rd|th|f|d)$/, '');};
 const campusKey=b=>{
@@ -834,23 +784,25 @@ function toItem(record){
  const roomCandidates=floor?.spaces.filter(sp=>roomToken&&normalized(sp.name)===roomToken)??[];
  return {id:record.key,name:record.no,status:record.status,building,floor:floor?String(floor.i):'unknown',room:roomCandidates.length===1?roomCandidates[0].name:null,kind:record.kind==='WORK_ORDER'?'work':'report'};
 }
-function receive(event){
- if(event.source!==parent||event.data?.type!=='seefix-spatial-items'||!Array.isArray(event.data.items))return;
- reports=event.data.items.slice(0,2500).map(toItem).filter(Boolean);
- if(state.report&&!reports.some(x=>x.id===state.report))Object.assign(state,{report:null,room:null});
- const id=event.data.select;
- if(id&&reports.some(x=>x.id===id)&&id!==state.report){openReport(id);return;}
- labels();draw();
-}
-addEventListener('message',receive);
-parent.postMessage({type:'seefix-spatial-ready'},'*');
+
+const api={
+ keyOf:campusKey,
+ update(records){
+  reports=records.slice(0,2500).map(toItem).filter(Boolean);
+  if(state.report&&!reports.some(r=>r.id===state.report)){state.report=null;state.room=null;labels();}
+  draw();
+ },
+ focus(key){if(key===''||CAMPUS[key])chooseBuilding(key);},
+ select(id){if(id&&state.report!==id)openReport(id);else if(!id&&state.report){state.report=null;draw();}},
+ floor(id){
+  if(id&&id!=='unknown'&&!floorSet(state.key).some(f=>String(f.i)===id))return;
+  Object.assign(state,{floor:id??'',room:null,report:null,planVersion:null});transition();
+ },
+ room(name){if(name){pickSpace(name);return;}Object.assign(state,{room:null,report:null});transition();},
+ plan(value){if(value!=='digital'&&value!=='posted')return;Object.assign(state,{planVersion:value,room:null,report:null});transition();},
+ destroy(){cancelAnimationFrame(raf);ro?.disconnect();window.removeEventListener('resize',draw);if(gl&&program){gl.deleteBuffer(buffer);gl.deleteProgram(program);}root.replaceChildren();},
+};
+if(!program){hooks.failure();}
 labels();draw();
+return api;
 }
-function boot(event){
- if(event.source!==parent||event.data?.type!=='seefix-spatial-bootstrap'||event.data?.model?.version!==1)return;
- removeEventListener('message',boot);
- try{startSpatial(event.data.model);}catch{parent.postMessage({type:'seefix-spatial-unavailable'},'*');}
-}
-addEventListener('message',boot);
-parent.postMessage({type:'seefix-spatial-awaiting'},'*');
-</script></html>

@@ -4,8 +4,6 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { SessionService } from '@app/core/auth/session.service';
 import { MapMarker, MapResponse } from '../../campus.models';
-import { LEAFLET } from '../../campus.service';
-import { FakeLeaflet } from '../../testing/fake-leaflet';
 import { CacheSyncService } from '@app/core/data/cache-sync.service';
 import { CampusMapPage, MAP_LIVE_MS } from './campus-map.page';
 
@@ -44,23 +42,23 @@ const settle = async (fixture: { whenStable(): Promise<unknown> }) => {
 };
 
 describe('CampusMapPage', () => {
-  async function setup(map: MapResponse = MAP, leafletFails = false) {
-    const fake = new FakeLeaflet();
-    const leaflet = async () => (leafletFails ? Promise.reject(new Error('blocked')) : fake.module());
+  async function setup(map: MapResponse = MAP) {
     TestBed.configureTestingModule({
       imports: [CampusMapPage],
-      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting(), { provide: LEAFLET, useValue: leaflet }],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
     });
     TestBed.inject(SessionService).user.set({ id: 'a', role: 'ADMIN', fullName: 'Ada Admin' } as never);
     const http = TestBed.inject(HttpTestingController);
     const fixture = TestBed.createComponent(CampusMapPage);
     await fixture.whenStable();
     http.expectOne('/api/map').flush(map);
+    const spatial = http.match('/api/map/spatial');
+    for (const request of spatial) request.flush({ error: { code: 'UNAVAILABLE', message: 'No geometry in page fixture' } }, { status: 503, statusText: 'Unavailable' });
     await settle(fixture);
     await settle(fixture);
     const el = fixture.nativeElement as HTMLElement;
     const cells = (col: string) => [...el.querySelectorAll(`td.mat-column-${col}`)].map((td) => td.textContent?.replace(/\s+/g, ' ').trim());
-    return { fake, http, fixture, el, page: fixture.componentInstance, cells };
+    return { http, fixture, el, page: fixture.componentInstance, cells };
   }
 
   it('labels every item by provenance and shows raw GPS, also for missing GPS', async () => {
@@ -75,77 +73,52 @@ describe('CampusMapPage', () => {
     expect(el.querySelector('[data-banner="unpinned"]')?.textContent).toContain('1 shown item has no map position');
   });
 
-  it('pins only positioned markers, solid for GPS and hollow for building default, and draws building outlines', async () => {
-    const { fake } = await setup();
-    const pins = fake.circles.filter((c) => c.tooltip?.includes('·'));
-    expect(pins.map((c) => c.tooltip)).toEqual(['RPT-1 · Submitted GPS', 'RPT-2 · Building location', 'WO-1 · Submitted GPS']);
-    expect((pins[0].opts as { fillColor: string }).fillColor).toBe('#2563eb');
-    expect((pins[1].opts as { dashArray?: string }).dashArray).toBeDefined();
-    expect((pins[2].opts as { fillColor: string }).fillColor).toBe('#d9480f');
-    expect(fake.polygons.map((p) => p.tooltip)).toEqual(['Old Building']);
+  it('mounts the native spatial map as the default while retaining the Buildings panel and table', async () => {
+    const { el } = await setup();
+    expect(el.querySelectorAll('app-spatial-map')).toHaveLength(1);
+    expect(el.querySelector('iframe')).toBeNull();
+    expect(el.querySelector('app-campus-map-view')).toBeNull();
+    expect(el.querySelector('[data-panel="buildings"]')).not.toBeNull();
+    expect(el.querySelector('#map-table')).not.toBeNull();
+    expect(el.textContent).not.toContain('Street map');
   });
 
-  it('shows details with raw GPS for a selected marker, drills into a building with API counts, and never writes', async () => {
-    const { fixture, el, page, fake, http, cells } = await setup();
-    fake.circles.find((c) => c.tooltip?.startsWith('RPT-2'))!.fire('click');
+  it('shows existing item details, building counts and filtered rows without writes', async () => {
+    const { fixture, el, page, http, cells } = await setup();
+    page.select(MAP.markers[1]);
     await fixture.whenStable();
     const details = el.querySelector('[data-panel="marker"]')!;
     expect(details.querySelector('[data-field="source"]')?.textContent).toBe('Building location');
     expect(details.querySelector('[data-field="raw-gps"]')?.textContent).toBe('14.7123456, 121.1');
-
-    page.select(null);
-    fake.polygons[0].fire('click'); // building outline → drill-down
+    page.openBuilding('b1');
     await fixture.whenStable();
     const counts = [...el.querySelectorAll('[data-panel="building"] .counts span')].map((x) => x.textContent?.replace(/\s+/g, ' ').trim());
     expect(counts).toEqual(['2 active reports', '1 active work orders']);
     expect(cells('ref')).toEqual(['RPT-1Report', 'RPT-2Report', 'WO-1Work order']);
-
     page.clearFilters();
     page.setFilter('category', 'ELECTRICAL');
     await fixture.whenStable();
     expect(cells('ref')).toEqual(['RPT-2Report']);
-    http.verify(); // filters and drill-down are local; the map never reclassifies anything
+    http.verify();
   });
 
-  it('keeps the map inside the campus area and centres on a picked building, every time', async () => {
-    const campus = { centerLat: 14.6005, centerLng: 121.0005, radiusMeters: 600, minZoom: 16 };
-    const { fake, page, fixture, el } = await setup({ ...MAP, campus });
-    expect(fake.map!.minZoom).toBe(16);
-    const [sw, ne] = (fake.map!.maxBounds as { pts: [number, number][] }).pts;
-    expect(ne[0] - sw[0]).toBeCloseTo((2 * 600) / 111_195, 4); // 1.2 km north–south
-    expect(sw[1]).toBeLessThan(121.0005);
-    expect(ne[1]).toBeGreaterThan(121.0005);
-
-    page.openBuilding('b1');
+  it('adds floor and location choices in the native filter row', async () => {
+    const { page, fixture, el } = await setup();
+    expect(el.textContent).toContain('Floor');
+    page.spatialChanged({ key: 'old', floor: '1', room: null, report: null, summary: 'Example', planVersion: 'digital', canSwitchPlan: false,
+      floors: [{ value: '1', label: 'Ground Floor' }], rooms: [{ value: 'office', label: 'Office' }] });
     await fixture.whenStable();
-    expect((fake.map!.fitted as { pts: unknown }).pts).toEqual(OLD.perimeter);
-    fake.map!.fitted = undefined;
-    page.openBuilding('b1'); // same building again: still re-centres
-    expect((fake.map!.fitted as { pts: unknown }).pts).toEqual(OLD.perimeter);
-
-    page.openBuilding('b2'); // no outline, no pin
-    await fixture.whenStable();
-    expect(el.querySelector('[data-banner="no-location"]')?.textContent).toContain("New Building has no outline or pin yet");
-    page.openBuilding(null);
-    await fixture.whenStable();
-    expect(el.querySelector('[data-banner="no-location"]')).toBeNull();
-  });
-
-  it('a building click on the map selects it without also counting as a map click', async () => {
-    const { fake, page, fixture } = await setup();
-    const outline = fake.polygons.find((p) => p.tooltip === 'Old Building')!;
-    outline.fire('click', {});
-    await fixture.whenStable();
-    expect(page.filter().buildingId).toBe('b1');
+    expect(el.textContent).toContain('Location');
+    expect(page.floorOptions()[0].label).toBe('Ground Floor');
+    expect(page.roomOptions()[0].label).toBe('Office');
   });
 
   it('asks for changes every 15 s while the page is open, and stops when it closes', async () => {
     vi.useFakeTimers();
     try {
-      const fake = new FakeLeaflet();
       TestBed.configureTestingModule({
         imports: [CampusMapPage],
-        providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting(), { provide: LEAFLET, useValue: async () => fake.module() }],
+        providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
       });
       const poll = vi.spyOn(TestBed.inject(CacheSyncService), 'poll');
       const fixture = TestBed.createComponent(CampusMapPage);
@@ -161,21 +134,13 @@ describe('CampusMapPage', () => {
     }
   });
 
-  it('warns when map tiles fail and still lists everything', async () => {
-    const { fixture, el, fake, cells } = await setup();
-    fake.tiles!.fire('tileerror');
-    await fixture.whenStable();
-    expect(el.querySelector('[data-banner="tiles-failed"]')?.textContent).toContain('tiles');
+  it('keeps the existing table usable if spatial geometry is unavailable', async () => {
+    const { el, cells } = await setup();
+    expect(el.querySelector('app-spatial-map')?.shadowRoot?.textContent).toContain('spatial map couldn’t load');
     expect(cells('ref')).toHaveLength(4);
   });
 
-  it('falls back to the table when Leaflet cannot load', async () => {
-    const { el, cells } = await setup(MAP, true);
-    expect(el.querySelector('[data-banner="map-failed"]')?.textContent).toContain("couldn't load");
-    expect(cells('ref')).toHaveLength(4);
-  });
-
-  it('handles 5,000 markers: one request, every pin drawn, table paged, filters fast', async () => {
+  it('handles 5,000 records: table is paged and filters remain fast', async () => {
     const markers = Array.from({ length: 5000 }, (_, i) =>
       marker({
         id: `r${i}`, no: `RPT-${i}`, status: i % 2 ? 'PENDING_REVIEW' : 'SUBMITTED', category: i % 3 ? 'PLUMBING' : 'ELECTRICAL',
@@ -183,8 +148,7 @@ describe('CampusMapPage', () => {
       }),
     );
     const started = performance.now();
-    const { fake, cells, page, fixture } = await setup({ buildings: [OLD], markers });
-    expect(fake.circles.filter((c) => c.tooltip?.includes('·'))).toHaveLength(5000);
+    const { cells, page, fixture } = await setup({ buildings: [OLD], markers });
     expect(cells('ref')).toHaveLength(25); // MatPaginator: only one page of rows in the DOM
     const t = performance.now();
     page.setFilter('category', 'ELECTRICAL');

@@ -4,9 +4,6 @@
     <p>Active reports and work orders by building. The map only shows locations; it never changes a report's building.</p>
   </div>
   <div class="actions">
-    <button mat-stroked-button (click)="spatialView.set(!spatialView())" [attr.aria-pressed]="spatialView()">
-      <mat-icon>layers</mat-icon>{{ spatialView() ? 'Street map' : 'Spatial map' }}
-    </button>
     @if (session.has('ADMIN')) {
       <a mat-stroked-button routerLink="/admin/buildings"><mat-icon>apartment</mat-icon>Building settings</a>
     }
@@ -21,6 +18,21 @@
 
 <div class="filters" role="group" aria-label="Map filters">
   <app-search-select label="Building" [ngModel]="filter().buildingId" (ngModelChange)="openBuilding($event)" [options]="buildings() | selectOptions:'id':'name'" emptyLabel="All buildings" />
+  <app-search-select label="Floor" [ngModel]="spatial()?.floor ?? null" (ngModelChange)="setFloor($event)"
+    [options]="floorOptions()" [disabled]="!floorOptions().length" emptyLabel="All floors" />
+  @if (roomOptions().length) {
+    <app-search-select label="Location" [ngModel]="spatial()?.room ?? null" (ngModelChange)="setRoom($event)"
+      [options]="roomOptions()" emptyLabel="Whole floor" />
+  }
+  @if (spatial()?.canSwitchPlan) {
+    <mat-form-field subscriptSizing="dynamic">
+      <mat-label>Plan source</mat-label>
+      <mat-select [ngModel]="spatial()?.planVersion ?? 'digital'" (ngModelChange)="setPlan($event)">
+        <mat-option value="digital">Digital drawing</mat-option>
+        <mat-option value="posted">Older posted plan</mat-option>
+      </mat-select>
+    </mat-form-field>
+  }
   @if (kinds().length > 1) {
     <mat-form-field subscriptSizing="dynamic">
       <mat-label>Type</mat-label>
@@ -46,16 +58,6 @@
     <span>Can't reach the server. Showing the map as loaded at {{ data.loadedAt() | date: 'shortTime' }}.</span>
   </div>
 }
-@if (view()?.failed()) {
-  <div class="banner warn" role="status" data-banner="map-failed">
-    <mat-icon>map</mat-icon><span>The map couldn't load. Every item is listed in the table below.</span>
-  </div>
-} @else if (view()?.tilesFailed()) {
-  <div class="banner warn" role="status" data-banner="tiles-failed">
-    <mat-icon>layers_clear</mat-icon>
-    <span>Map background tiles aren't loading. Building outlines and pins still show; the table below lists everything.</span>
-  </div>
-}
 @if (noLocation(); as name) {
   <div class="banner info" role="status" data-banner="no-location">
     <mat-icon>wrong_location</mat-icon>
@@ -73,33 +75,17 @@
   </div>
 }
 
-@if (spatialView()) {
-  <app-spatial-map [markers]="filtered()" [selectedKey]="selectedKey()"
-    (selected)="select($event)" (unavailable)="spatialView.set(false)" />
-  @if (selected(); as m) {
-    <p><a mat-stroked-button [routerLink]="m.route">Open {{ kindLabel[m.kind] | lowercase }} {{ m.no }}</a></p>
-  }
-} @else {
-<div class="layout" [class.no-map]="view()?.failed()">
+<div class="layout">
   <div class="map-col">
     @if (data.loading()) {
       <mat-progress-bar mode="indeterminate" />
     }
-    <app-campus-map-view
-      [buildings]="buildings()"
-      [markers]="filtered()"
-      [selected]="selectedKey()"
-      [focusBuilding]="filter().buildingId"
-      [campus]="area()"
-      (markerClick)="select($event)"
-      (buildingClick)="openBuilding($event)"
-      label="Campus map of active reports and work orders"
-    />
+    <app-spatial-map [markers]="filtered()" [selectedKey]="selectedKey()"
+      (selected)="select($event)" (viewChanged)="spatialChanged($event)" />
     <ul class="legend" aria-label="Map legend">
       <li><span class="dot solid" [style.background]="kindColor.REPORT"></span>Report</li>
       <li><span class="dot solid" [style.background]="kindColor.WORK_ORDER"></span>Work order</li>
-      <li><span class="dot solid neutral"></span>Filled: at submitted GPS, or set by maintenance</li>
-      <li><span class="dot ring"></span>Hollow, dashed: at the building's location</li>
+      <li>Items without a recorded room are shown at building level.</li>
     </ul>
   </div>
 
@@ -156,7 +142,6 @@
   </aside>
 </div>
 
-}
 <h2 class="table-title" id="map-table">All mapped items ({{ filtered().length }})</h2>
 <app-data-table
   [dataset]="data"

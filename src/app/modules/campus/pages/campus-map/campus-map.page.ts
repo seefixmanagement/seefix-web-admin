@@ -17,8 +17,9 @@ import { DataTableComponent } from '@app/shared/components/data-table/data-table
 import { SHARED_IMPORTS } from '@app/shared/shared.imports';
 import { MapMarker } from '../../campus.models';
 import { SpatialMapComponent } from "../../components/spatial-map/spatial-map.component";
+import type { SpatialView } from "../../components/spatial-map/spatial-engine.js";
 import { CampusService } from '../../campus.service';
-import { CampusMapViewComponent, KIND_COLOR, markerKey } from '../../components/campus-map-view/campus-map-view.component';
+import { markerKey } from '../../components/campus-map-view/campus-map-view.component';
 import { MarkerFilter, NO_FILTER, SOURCE_LABEL, filterMarkers, options, pinned, provenance, rawGpsText } from '../../geometry';
 
 export const KIND_LABEL: Record<MapMarker['kind'], string> = { REPORT: 'Report', WORK_ORDER: 'Work order' };
@@ -39,7 +40,7 @@ const MATCH_LABEL: Record<MapMarker['buildingMatch'], string> = {
   selector: 'app-campus-map-page',
   imports: [SearchSelectComponent, SelectOptionsPipe, 
     DatePipe, LowerCasePipe, FormsModule, RouterLink, MatButtonModule, MatFormFieldModule, MatIconModule, MatProgressBarModule, MatSelectModule,
-    MatSortModule, MatTableModule, DataTableComponent, CampusMapViewComponent, SpatialMapComponent, ...SHARED_IMPORTS,
+    MatSortModule, MatTableModule, DataTableComponent, SpatialMapComponent, ...SHARED_IMPORTS,
   ],
   templateUrl: './campus-map.page.html',
   styleUrl: './campus-map.page.scss',
@@ -48,14 +49,14 @@ export class CampusMapPage {
   private readonly campus = inject(CampusService);
   readonly session = inject(SessionService);
   readonly sync = inject(CacheSyncService);
-  readonly view = viewChild(CampusMapViewComponent);
+  readonly view = viewChild(SpatialMapComponent);
   readonly data = this.campus.map();
   readonly buildings = this.campus.mapBuildings;
   readonly area = this.campus.campus;
   /** The picked building has no outline or pin yet, so the map can't centre on it. */
   readonly noLocation = signal<string | null>(null);
   readonly kindLabel = KIND_LABEL;
-  readonly kindColor = KIND_COLOR;
+  readonly kindColor = { REPORT: '#b8273c', WORK_ORDER: '#225fb3' };
   readonly sourceLabel = SOURCE_LABEL;
   readonly matchLabel = MATCH_LABEL;
   readonly provenance = provenance;
@@ -63,7 +64,9 @@ export class CampusMapPage {
   readonly key = markerKey;
 
   readonly filter = signal<MarkerFilter>(NO_FILTER);
-  readonly spatialView = signal(false);
+  readonly spatial = signal<SpatialView | null>(null);
+  readonly floorOptions = computed(() => this.spatial()?.floors ?? []);
+  readonly roomOptions = computed(() => this.spatial()?.rooms ?? []);
   readonly selectedKey = signal<string | null>(null);
   readonly markers = this.data.rows;
   readonly filtered = computed(() => filterMarkers(this.markers(), this.filter()));
@@ -108,6 +111,7 @@ export class CampusMapPage {
 
   clearFilters(): void {
     this.filter.set(NO_FILTER);
+    this.openBuilding(null);
   }
 
   /** Building drill-down (map outline, list or filter): filter to it and centre the map on it, every time. */
@@ -116,9 +120,24 @@ export class CampusMapPage {
     this.selectedKey.set(null);
     const b = id ? this.buildings().find((x) => x.id === id) : null;
     // The input change centres on a new building; this also re-centres when the same one is picked again.
-    const centred = id ? (this.view()?.focus(id) ?? true) : true;
+    const centred = this.view()?.focus(b ?? null) ?? true;
     this.noLocation.set(b && !centred ? b.name : null);
   }
+
+  spatialChanged(state: SpatialView): void {
+    const before = this.spatial();
+    this.spatial.set(state);
+    if (state.key !== before?.key) {
+      const b = state.key ? this.buildings().find(item => this.view()?.keyOf(item) === state.key) : null;
+      this.setFilter('buildingId', b?.id ?? null);
+      this.noLocation.set(null);
+    }
+    if (!state.report && before?.report) this.selectedKey.set(null);
+  }
+
+  setFloor(value: string | null): void { this.view()?.floor(value); }
+  setRoom(value: string | null): void { this.view()?.room(value); }
+  setPlan(value: 'digital' | 'posted'): void { this.view()?.plan(value); }
 
   select(m: MapMarker | null): void {
     this.selectedKey.set(m ? markerKey(m) : null);
