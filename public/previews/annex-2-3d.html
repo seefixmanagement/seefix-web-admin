@@ -1,0 +1,107 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SEEFIX · WebGL spatial map preview</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eef3f2;color:#15332f;font:15px system-ui,sans-serif}header,main{max-width:1150px;margin:auto;padding:20px}header{display:flex;justify-content:space-between;align-items:center;gap:12px}strong.brand{letter-spacing:.18em}small,.muted{color:#4c6560}.badge{font-size:12px;background:#deeadf;border-radius:20px;padding:7px 12px}main{padding-top:0}h1{margin:6px 0;font-size:clamp(27px,4vw,44px);letter-spacing:-.04em}p{line-height:1.5}.layout{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:16px}.card{background:#fff;border:1px solid #d5e1dc;border-radius:17px;overflow:hidden}.tools{display:flex;gap:9px;flex-wrap:wrap;padding:12px}.tools label{display:grid;gap:3px;font-size:12px}.tools select,button{font:inherit;border:1px solid #adc4ba;border-radius:8px;background:white;color:#183b33;padding:8px;min-height:38px}button{cursor:pointer}button.primary{background:#176651;color:white;border-color:#176651}button:focus-visible,select:focus-visible,g[tabindex]:focus-visible{outline:3px solid #1055a0;outline-offset:2px}svg{width:100%;height:auto;display:block;background:#e0ebe4}g[tabindex]{cursor:pointer}.status{padding:12px;margin:0;border-top:1px solid #d5e1dc}.panel{padding:16px}.panel h2{font-size:18px;margin:0 0 10px}.report{display:block;text-align:left;width:100%;margin:8px 0}.report small{display:block}.legend{font-size:12px;margin:12px 0}.panel hr{border:0;border-top:1px solid #d5e1dc;margin:16px 0}@media(max-width:760px){.layout{grid-template-columns:1fr}header,main{padding-inline:12px}}
+.stage{position:relative;aspect-ratio:780/490;overflow:hidden;background:#d4e7dd}.stage canvas,#view{position:absolute;inset:0;width:100%;height:100%}.stage canvas{touch-action:pan-y;cursor:grab}#view{pointer-events:none}#fallback{position:absolute;inset:14px auto auto 14px;max-width:20rem;padding:12px;background:#fff;border-radius:8px}.marker{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font-size:clamp(9px,1.4vw,13px);border:1px solid #a9c6b9;border-radius:7px;padding:3px 6px;min-height:0;background:#f7fffa;box-shadow:0 1px 4px #163c3740}.marker:is(button){pointer-events:auto}.marker.pin{background:#176651;color:white}.marker.caption{pointer-events:none}.stage:has(canvas:active) canvas{cursor:grabbing}</style>
+<header><strong class="brand">SEEFIX</strong><span class="badge">WebGL prototype · sample data</span></header>
+<main><h1>Campus map</h1><p>Select Annex 2 to fly from the overhead campus view into an angled 3D building. Drag to orbit. Pick a floor or open a report to reveal its location.</p><div class="layout"><section class="card" aria-label="Campus map preview"><div class="tools"><button id="back">Campus overview</button><label>Building<select id="building"><option value="">All buildings</option><option value="annex">Annex 2</option></select></label><label>Floor<select id="floor" disabled><option value="">Building overview</option><option value="0">Ground floor</option><option value="1">Second floor (illustration)</option><option value="unknown">Unknown floor</option></select></label><label>Status<select id="filter"><option value="all">All reports</option><option>Active</option><option>Completed</option><option>History</option></select></label></div><div class="stage"><canvas id="scene" aria-label="3D campus model"></canvas><div id="view" aria-label="Map locations"></div><p id="fallback" hidden>WebGL is unavailable. You can still explore the sample reports and floor details using the controls.</p></div><p id="status" class="status" aria-live="polite"></p></section><aside class="card panel"><h2>Sample reports</h2><div id="reports"></div><hr><div class="legend">Green room = selected location · drag the map to orbit</div><p class="muted">The ground floor is schematic. The second floor is illustrative. Nothing here is georeferenced or connected to live records.</p></aside></div></main>
+<script>
+const $=s=>document.getElementById(s), view=$('view'), reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const b=[-106,-72,212,144], rooms=[['A2-103',-100,-64,90,53],['A2-104',-5,-64,103,53],['Robotics Lab',-100,10,90,55],['Social Hall',-5,10,103,55]];
+const reports=[{id:'R1',name:'Lighting issue',status:'Active',floor:'0',room:'A2-103'},{id:'R2',name:'Door repair',status:'Completed',floor:'0',room:'A2-104'},{id:'R3',name:'Archived inspection',status:'History',floor:'1',room:null},{id:'R4',name:'Floor not recorded',status:'Active',floor:'unknown',room:null}];
+let state={annex:false,floor:'',filter:'all',room:null,report:null},cam={dist:845,angle:0,yaw:0,height:0},raf=0;
+function target(){if(!state.annex)return{dist:845,angle:0,yaw:0,height:0};return state.floor===''?{dist:410,angle:.98,yaw:.42,height:41}:{dist:375,angle:.47,yaw:.21,height:state.floor==='1'?24:0};}
+function visible(r){return(state.filter==='all'||state.filter===r.status)&&(!state.annex||state.floor===''||state.floor===r.floor)}
+const canvas=$('scene'), fallback=$('fallback');
+const gl=canvas.getContext('webgl',{alpha:false,antialias:true,depth:true});
+function shader(type,source){const s=gl.createShader(type);gl.shaderSource(s,source);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s;}
+let program,buffer;
+if(gl){try{program=gl.createProgram();
+gl.attachShader(program,shader(gl.VERTEX_SHADER,'attribute vec4 p; attribute vec3 c; varying vec3 v; void main(){gl_Position=p;v=c;}'));
+gl.attachShader(program,shader(gl.FRAGMENT_SHADER,'precision mediump float; varying vec3 v; void main(){gl_FragColor=vec4(v,1.);}'));
+gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));buffer=gl.createBuffer();}catch(e){program=null;console.error(e);}}
+const palette={ground:[.83,.90,.86],path:[.97,.98,.94],neighbor:[.62,.72,.72],upper:[.31,.68,.56],upper2:[.53,.78,.69],wall:[.27,.43,.42],room:[.83,.93,.9],selected:[.25,.76,.51]};
+const dot=(a,b)=>a.reduce((sum,x,i)=>sum+x*b[i],0);
+function clip(x,y,z){
+const p=cam.angle,yaw=cam.yaw,si=Math.sin(p),co=Math.cos(p),sy=Math.sin(yaw),cy=Math.cos(yaw);
+const axis=[sy*si,cy*si,co],r=[cy,-sy,0],u=[sy*co*-1,cy*co*-1,si];
+const center=[0,0,cam.height], world=[x-center[0],y-center[1],z-center[2]];
+const depth=cam.dist-dot(world,axis), aspect=canvas.width/canvas.height;
+return [dot(world,r)*1.95/aspect,dot(world,u)*1.95,depth-4,depth];
+}
+function currentMesh(){
+const vertices=[];
+function quad(a,b,c,d,color,shade=1){
+ const rgb=color.map(v=>v*shade);
+ for(const p of [a,b,c,a,c,d])vertices.push(...clip(...p),...rgb);
+}
+function box(x,y,w,h,b,t,c){
+ const A=[x,y,b],B=[x+w,y,b],C=[x+w,y+h,b],D=[x,y+h,b],E=[x,y,t],F=[x+w,y,t],G=[x+w,y+h,t],H=[x,y+h,t];
+ quad(E,F,G,H,c);if(b!==t){quad(A,B,F,E,c,.66);quad(B,C,G,F,c,.73);quad(C,D,H,G,c,.56);quad(D,A,E,H,c,.8);}
+}
+box(-950,-850,1900,1700,-4,-4,palette.ground);
+box(-730,101,1460,35,-3,-3,palette.path);box(-155,-700,24,1400,-3,-3,palette.path);
+for(const [x,y,w,h,e] of [[-322,-106,126,151,41],[166,-103,159,147,50],[-267,168,125,90,18],[162,162,125,82,30]]) box(x,y,w,h,-2,e,palette.neighbor);
+if(!state.annex||state.floor===''){
+ box(-106,-72,212,144,-2,26,palette.upper);box(-105,-71,210,142,26,30,palette.wall);
+ box(-103,-69,206,138,30,58,palette.upper2);box(-103,-69,206,138,58,62,palette.wall);
+ box(-102,-68,204,136,62,90,palette.upper);box(-101,-67,202,134,90,94,palette.wall);
+ box(-100,-66,200,132,94,96,palette.upper2);
+ for(const z of [8,38,70])for(let x=-89;x<95;x+=25)box(x,72,13,1,z,z+10,[.79,.92,.88]);
+}else if(state.floor==='0'){
+ box(-106,-72,212,144,-2,3,palette.wall);
+ for(const [name,x,y,w,h] of rooms){
+  box(x,y,w,h,3,4,state.room===name?palette.selected:palette.room);
+  box(x,y,w,2,4,15,palette.wall);box(x,y,2,h,4,15,palette.wall);
+  box(x+w-2,y,2,h,4,15,palette.wall);
+ }
+}else if(state.floor==='1'){
+ box(-106,-72,212,144,-2,12,palette.wall);box(-103,-69,206,138,27,33,palette.upper2);
+}else{box(-106,-72,212,144,-2,5,palette.upper2);}
+return new Float32Array(vertices);
+}
+function marker(text,x,y,z,kind='',value='',className=''){
+const [a,b,,w]=clip(x,y,z);
+if(w<=2||Math.abs(a/w)>1.02||Math.abs(b/w)>1.02)return '';
+const style='left:'+((a/w+1)*50)+'%;top:'+((1-b/w)*50)+'%';
+return kind?'<button class="marker '+className+'" data-'+kind+'="'+value+'" style="'+style+'">'+text+'</button>':'<span class="marker caption" style="'+style+'">'+text+'</span>';
+}
+function draw(){
+ const dpr=Math.min(devicePixelRatio||1,2), width=Math.max(1,Math.round(canvas.clientWidth*dpr)),height=Math.max(1,Math.round(canvas.clientHeight*dpr));
+ if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height;}
+ if(program){
+ gl.viewport(0,0,width,height);gl.clearColor(.83,.90,.86,1);gl.clearDepth(1);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+ gl.useProgram(program);gl.bindBuffer(gl.ARRAY_BUFFER,buffer);const data=currentMesh();gl.bufferData(gl.ARRAY_BUFFER,data,gl.DYNAMIC_DRAW);
+ const pos=gl.getAttribLocation(program,'p'),col=gl.getAttribLocation(program,'c');
+ gl.enableVertexAttribArray(pos);gl.vertexAttribPointer(pos,4,gl.FLOAT,false,28,0);
+ gl.enableVertexAttribArray(col);gl.vertexAttribPointer(col,3,gl.FLOAT,false,28,16);
+ gl.drawArrays(gl.TRIANGLES,0,data.length/7);
+ }
+ fallback.hidden=!!program;
+ let h='';
+ if(program){
+ if(!state.annex)h+=marker('Annex 2 · '+reports.filter(visible).length+' reports',0,-7,98,'annex','yes','pin');
+ else if(state.floor==='')h+=marker('Annex 2 · choose a floor',0,-27,98);
+ else if(state.floor==='0')for(const [n,x,y,w,h0] of rooms)h+=marker(n,x+w/2,y+h0/2,7,'room',n,n===state.room?'pin':'');
+ else if(state.floor==='1')h+=marker('Second floor · illustrative',0,0,35);
+ else h+=marker('Unknown floor',0,0,8);
+ h+=marker('Gate 4',-115,83,0);
+ }
+ // Replacing DOM labels during flight can steal focus; restore the focused marker when possible.
+ const oldFocus=view.contains(document.activeElement)?document.activeElement.dataset:null;
+ view.innerHTML=h;
+ if(oldFocus){const next=[...view.querySelectorAll('button')].find(el=>['annex','room'].some(k=>oldFocus[k]&&el.dataset[k]===oldFocus[k]));next?.focus({preventScroll:true});}
+}
+function labels(){const r=reports.find(a=>a.id===state.report);$('status').textContent=(!state.annex?'Campus overview':state.floor===''?'Annex 2 · building overview':state.floor==='0'?'Annex 2 · ground floor':state.floor==='1'?'Annex 2 · illustrative second floor':'Annex 2 · unknown floor')+(state.room?' · '+state.room:'')+(r?' · '+r.name+' ('+r.status+')':'');$('building').value=state.annex?'annex':'';$('floor').disabled=!state.annex;$('floor').value=state.floor;$('filter').value=state.filter;const rows=reports.filter(visible);$('reports').innerHTML=rows.map(a=>'<button class="report '+(a.id===state.report?'primary':'')+'" data-report="'+a.id+'">'+a.name+'<small>'+a.status+' · '+(a.room|| (a.floor==='unknown'?'Unknown floor':'Illustrative second floor'))+'</small></button>').join('')||'<p class="muted">No sample reports in this view.</p>';}
+function transition(){labels();cancelAnimationFrame(raf);const from={...cam},to=target();if(reduced){cam=to;draw();return;}let start=performance.now();function tick(now){let p=Math.min(1,(now-start)/720),smooth=t=>t*t*(3-2*t),q=smooth(p),tilt=to.angle>from.angle?smooth(Math.max(0,(p-.2)/.8)):q;cam={dist:from.dist+(to.dist-from.dist)*q,height:from.height+(to.height-from.height)*q,angle:from.angle+(to.angle-from.angle)*tilt,yaw:from.yaw+(to.yaw-from.yaw)*tilt};draw();if(p<1)raf=requestAnimationFrame(tick);}raf=requestAnimationFrame(tick);}
+function openReport(id){const r=reports.find(a=>a.id===id);if(!r)return;Object.assign(state,{annex:true,floor:r.floor,room:r.room,report:id});transition();}
+function chooseBuilding(annex){Object.assign(state,{annex,floor:'',room:null,report:null});transition();}
+function activate(el){if(el.dataset.annex){chooseBuilding(true);$('floor').focus()}else if(el.dataset.report){openReport(el.dataset.report);$('floor').focus()}else if(el.dataset.room){state.room=el.dataset.room;state.report=null;labels();draw();[...view.querySelectorAll('[data-room]')].find(g=>g.dataset.room===state.room)?.focus();}}
+view.addEventListener('click',e=>{const el=e.target.closest('button[data-annex],button[data-room]');if(el)activate(el);});
+let drag=null;canvas.addEventListener('pointerdown',e=>{if(!state.annex||e.button!==0)return;cancelAnimationFrame(raf);drag={x:e.clientX,y:e.clientY,yaw:cam.yaw,angle:cam.angle};canvas.setPointerCapture(e.pointerId);});
+canvas.addEventListener('pointermove',e=>{if(!drag)return;cam.yaw=drag.yaw+(e.clientX-drag.x)*.009;cam.angle=Math.min(1.22,Math.max(.08,drag.angle+(e.clientY-drag.y)*.007));draw();});
+for(const name of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(name,()=>drag=null);
+window.addEventListener('resize',draw);
+$('reports').addEventListener('click',e=>{const t=e.target.closest('[data-report]');if(t){openReport(t.dataset.report);$('floor').focus();}});
+$('building').onchange=e=>chooseBuilding(!!e.target.value);$('back').onclick=()=>chooseBuilding(false);$('floor').onchange=e=>{Object.assign(state,{floor:e.target.value,room:null,report:null});transition();};$('filter').onchange=e=>{state.filter=e.target.value;const r=reports.find(a=>a.id===state.report);if(r&&!visible(r)){state.report=null;state.room=null}labels();draw();};
+labels();draw();
+</script></html>
