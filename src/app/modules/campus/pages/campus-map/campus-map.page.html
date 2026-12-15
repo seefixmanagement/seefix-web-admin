@@ -16,41 +16,66 @@
   </p>
 }
 
-<div class="filters" role="group" aria-label="Map filters">
-  <app-search-select label="Building" [ngModel]="filter().buildingId" (ngModelChange)="openBuilding($event)" [options]="buildings() | selectOptions:'id':'name'" emptyLabel="All buildings" />
-  <app-search-select label="Floor" [ngModel]="spatial()?.floor ?? null" (ngModelChange)="setFloor($event)"
-    [options]="floorOptions()" [disabled]="!floorOptions().length" emptyLabel="All floors" />
-  @if (roomOptions().length) {
-    <app-search-select label="Location" [ngModel]="spatial()?.room ?? null" (ngModelChange)="setRoom($event)"
-      [options]="roomOptions()" emptyLabel="Whole floor" />
-  }
-  @if (spatial()?.canSwitchPlan) {
-    <mat-form-field subscriptSizing="dynamic">
-      <mat-label>Plan source</mat-label>
-      <mat-select [ngModel]="spatial()?.planVersion ?? 'digital'" (ngModelChange)="setPlan($event)">
-        <mat-option value="digital">Digital drawing</mat-option>
-        <mat-option value="posted">Older posted plan</mat-option>
-      </mat-select>
-    </mat-form-field>
-  }
-  @if (kinds().length > 1) {
-    <mat-form-field subscriptSizing="dynamic">
-      <mat-label>Type</mat-label>
-      <mat-select [ngModel]="filter().kind" (ngModelChange)="setFilter('kind', $event)">
-        <mat-option [value]="null">Reports and work orders</mat-option>
-        @for (k of kinds(); track k) {
-          <mat-option [value]="k">{{ kindLabel[k] }}s</mat-option>
-        }
-      </mat-select>
-    </mat-form-field>
-  }
-  <app-search-select label="Status" [ngModel]="filter().status" (ngModelChange)="setFilter('status', $event)" [options]="statuses() | selectOptions:'':'':true" emptyLabel="All statuses" />
-  <app-search-select label="Category" [ngModel]="filter().category" (ngModelChange)="setFilter('category', $event)" [options]="categories() | selectOptions" emptyLabel="All categories" />
-  <app-search-select label="Urgency" [ngModel]="filter().urgency" (ngModelChange)="setFilter('urgency', $event)" [options]="urgencies() | selectOptions" emptyLabel="All urgencies" />
-  @if (filtering()) {
-    <button mat-button (click)="clearFilters()"><mat-icon>filter_alt_off</mat-icon>Clear filters</button>
-  }
-</div>
+<section class="map-filters" aria-labelledby="map-filter-title">
+  <div class="filter-head">
+    <h2 id="map-filter-title"><mat-icon aria-hidden="true">tune</mat-icon> Map filters</h2>
+    <div class="filter-actions">
+      @if (filtering()) {
+        <button mat-button (click)="clearFilters()"><mat-icon>filter_alt_off</mat-icon>Clear filters</button>
+      }
+      <button mat-stroked-button type="button" (click)="showAdvanced.set(!showAdvanced())"
+        [attr.aria-expanded]="showAdvanced()" aria-controls="map-advanced-filters">
+        <mat-icon aria-hidden="true">{{ showAdvanced() ? 'expand_less' : 'expand_more' }}</mat-icon>
+        {{ showAdvanced() ? 'Fewer filters' : 'More filters' }}
+        @if (extraFilterCount()) { <span class="active-count">{{ extraFilterCount() }}</span> }
+      </button>
+    </div>
+  </div>
+  <div class="filter-groups">
+    <fieldset class="filter-section">
+      <legend>Location</legend>
+      <div class="filter-grid by-place">
+        <app-search-select label="Building" [showSelectionHint]="false" [ngModel]="filter().buildingId"
+          (ngModelChange)="openBuilding($event)" [options]="buildings() | selectOptions:'id':'name'" emptyLabel="All buildings" />
+        <app-search-select label="Floor" [showSelectionHint]="false" [ngModel]="spatial()?.floor ?? null" (ngModelChange)="setFloor($event)"
+          [options]="floorOptions()" [disabled]="!floorOptions().length" emptyLabel="All floors" />
+        <app-search-select label="Room or area" [showSelectionHint]="false" [ngModel]="spatial()?.room ?? null" (ngModelChange)="setRoom($event)"
+          [options]="roomOptions()" [disabled]="!roomOptions().length" emptyLabel="Whole floor" />
+      </div>
+      @if (spatial()?.canSwitchPlan) {
+        <mat-form-field class="source-select" subscriptSizing="dynamic">
+          <mat-label>Plan source</mat-label>
+          <mat-select [ngModel]="spatial()?.planVersion ?? 'digital'" (ngModelChange)="setPlan($event)">
+            <mat-option value="digital">Digital drawing</mat-option>
+            <mat-option value="posted">Older posted plan</mat-option>
+          </mat-select>
+        </mat-form-field>
+      }
+    </fieldset>
+    <fieldset class="filter-section">
+      <legend>Map items</legend>
+      <div class="filter-grid by-item">
+        <mat-form-field subscriptSizing="dynamic" floatLabel="always">
+          <mat-label>Type</mat-label>
+          <mat-select placeholder="All types" [ngModel]="filter().kind" (ngModelChange)="setFilter('kind', $event)">
+            <mat-option [value]="null">All types</mat-option>
+            @for (k of kinds(); track k) {
+              <mat-option [value]="k">{{ kindLabel[k] }}s</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <app-search-select label="Status" [showSelectionHint]="false" [ngModel]="filter().status"
+          (ngModelChange)="setFilter('status', $event)" [options]="statuses() | selectOptions:'':'':true" emptyLabel="All statuses" />
+      </div>
+    </fieldset>
+  </div>
+  <div id="map-advanced-filters" class="advanced-filters" [hidden]="!showAdvanced()">
+    <app-search-select label="Category" [showSelectionHint]="false" [ngModel]="filter().category"
+      (ngModelChange)="setFilter('category', $event)" [options]="categories() | selectOptions" emptyLabel="All categories" />
+    <app-search-select label="Urgency" [showSelectionHint]="false" [ngModel]="filter().urgency"
+      (ngModelChange)="setFilter('urgency', $event)" [options]="urgencies() | selectOptions" emptyLabel="All urgencies" />
+  </div>
+</section>
 
 @if (sync.offline() && data.loadedAt()) {
   <div class="banner warn" role="status">

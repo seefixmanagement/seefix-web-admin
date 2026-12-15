@@ -27,7 +27,7 @@ export class SelectOptionsPipe implements PipeTransform {
  providers:[{provide:NG_VALUE_ACCESSOR,useExisting:forwardRef(()=>SearchSelectComponent),multi:true}],
  styles:[`:host{display:block;min-width:0}mat-form-field{width:100%;min-width:0}.option-label{white-space:normal;overflow-wrap:anywhere;line-height:1.35;padding:8px 0}`],
  template:`
- <mat-form-field>
+ <mat-form-field [subscriptSizing]="showSelectionHint() ? 'fixed' : 'dynamic'">
    <mat-label>{{label()}}</mat-label>
    <input matInput [matAutocomplete]="optionsPanel" [value]="display()" [disabled]="disabled()||formDisabled()" (focus)="begin()" (input)="filter($event)" (blur)="touch()" placeholder="Search or select" [attr.aria-required]="required()"/>
    <mat-icon matIconSuffix>search</mat-icon>
@@ -36,7 +36,7 @@ export class SelectOptionsPipe implements PipeTransform {
        <mat-option [value]="o" [disabled]="!!o.disabled"><span class="option-label">{{o.label}}</span></mat-option>
      }@empty{<mat-option disabled>No matching options</mat-option>}
    </mat-autocomplete>
-   @if(hint() || selectedLabel()){<mat-hint>{{hint() || selectedLabel()}}</mat-hint>}
+   @if(hint() || (showSelectionHint() && selectedLabel())){<mat-hint>{{hint() || selectedLabel()}}</mat-hint>}
  </mat-form-field>`
 })
 export class SearchSelectComponent implements ControlValueAccessor {
@@ -44,6 +44,7 @@ export class SearchSelectComponent implements ControlValueAccessor {
  readonly options=input<readonly SelectOption[]>([]);
  readonly emptyLabel=input('');
  readonly hint=input('');
+ readonly showSelectionHint=input(true);
  readonly emptyValue=input<unknown>(null);
  readonly disabled=input(false);
  readonly required=input(false);

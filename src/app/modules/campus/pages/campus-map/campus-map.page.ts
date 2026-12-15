@@ -77,7 +77,9 @@ export class CampusMapPage {
   readonly categories = computed(() => options(this.markers(), (m) => m.category));
   readonly urgencies = computed(() => options(this.markers(), (m) => m.urgency));
   readonly kinds = computed(() => options(this.markers(), (m) => m.kind) as MapMarker['kind'][]);
-  readonly filtering = computed(() => Object.values(this.filter()).some((v) => v !== null));
+  readonly showAdvanced = signal(false);
+  readonly extraFilterCount = computed(() => Number(this.filter().category !== null) + Number(this.filter().urgency !== null));
+  readonly filtering = computed(() => Object.values(this.filter()).some((v) => v !== null) || !!this.spatial()?.floor || !!this.spatial()?.room);
 
   readonly columns = ['ref', 'status', 'category', 'building', 'location', 'gps'];
   readonly sortBy = {

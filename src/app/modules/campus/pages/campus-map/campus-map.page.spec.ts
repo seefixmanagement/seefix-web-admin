@@ -115,6 +115,29 @@ describe('CampusMapPage', () => {
     expect(page.roomOptions()[0].label).toBe('Office');
   });
 
+  it('keeps secondary filters tucked away without losing their values or active count', async () => {
+    const { el, page, fixture, cells } = await setup();
+    const panel = el.querySelector('#map-advanced-filters') as HTMLElement;
+    const toggle = el.querySelector('[aria-controls="map-advanced-filters"]') as HTMLButtonElement;
+    expect(panel.hidden).toBe(true);
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    toggle.click();
+    await fixture.whenStable();
+    expect(panel.hidden).toBe(false);
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    page.setFilter('category', 'ELECTRICAL');
+    toggle.click();
+    await fixture.whenStable();
+    expect(panel.hidden).toBe(true);
+    expect(toggle.querySelector('.active-count')?.textContent?.trim()).toBe('1');
+    expect(cells('ref')).toEqual(['RPT-2Report']);
+    page.clearFilters();
+    await fixture.whenStable();
+    expect(toggle.querySelector('.active-count')).toBeNull();
+    expect(cells('ref')).toHaveLength(4);
+    expect(el.querySelectorAll('app-search-select mat-hint')).toHaveLength(0);
+  });
+
   it('asks for changes every 15 s while the page is open, and stops when it closes', async () => {
     vi.useFakeTimers();
     try {
